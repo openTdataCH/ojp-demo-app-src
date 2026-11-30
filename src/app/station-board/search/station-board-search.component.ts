@@ -816,12 +816,8 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
       const popover = dialogRef.componentInstance as CustomStopEventXMLPopoverComponent;
 
       const requestXML: string = (() => {
-        if (this.currentRequestInfo?.requestXML) {
-          return this.currentRequestInfo.requestXML;
-        }
-
-        const stopPlaceRefZH = '8503000';
-        const stopEventRequest = this.computeStopEventRequest(stopPlaceRefZH);
+        const searchPlace = this.searchPlace ?? '8503000';
+        const stopEventRequest = this.computeStopEventRequest(searchPlace);
 
         const isOJPv2 = OJP_VERSION === '2.0';
         const xmlConfig = isOJPv2 ? OJP.DefaultXML_Config : OJP.XML_BuilderConfigOJPv1;
