@@ -35,7 +35,7 @@ export class WebFooterComponent implements OnInit {
     const isTopograhicPlaceMapLayerEnabled = DEBUG_LEVEL === 'DEBUG';
 
     this.model = {
-      lastUpdate: '27.Nov 2026',
+      lastUpdate: '30.Nov 2026',
       shapesEnabled: FLAG_USE_2nd_SHAPE_PROVIDER,
       isTopograhicPlaceMapLayerEnabled: isTopograhicPlaceMapLayerEnabled,
       rasterLayers: MAP_RASTER_LAYERS,
