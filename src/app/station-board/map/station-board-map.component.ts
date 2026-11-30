@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { combineLatest, Subscription } from 'rxjs';
+
 import { SbbDialog } from '@sbb-esta/angular/dialog';
 
 import mapgl from 'maplibre-gl'
@@ -20,6 +22,7 @@ import { StopEventResult } from '../../shared/models/stop-event-result';
 export class StationBoardMapComponent implements OnInit {
   public mapLoadingPromise: Promise<mapgl.Map> | null;
   private stopEventServiceRenderer: StopEventServiceRenderer | null
+  private mapSubscriptions = new Subscription();
 
   constructor(
     private userTripService: UserTripService,
@@ -79,11 +82,17 @@ export class StationBoardMapComponent implements OnInit {
   }
 
   private addMapListeners(map: mapgl.Map) {
+    const requestedStyleImages = new Set<string>();
     map.on('styleimagemissing', async ev => {
+      if (requestedStyleImages.has(ev.id)) {
+        return;
+      }
+      requestedStyleImages.add(ev.id);
+
       const image_url = './assets/map-style-icons/' + ev.id + '.png';
       try {
         const image = await map.loadImage(image_url);
-        if (!map.hasImage(ev.id)) {
+        if (!this.mapSubscriptions.closed && !map.hasImage(ev.id)) {
           map.addImage(ev.id, image.data);
         }
       } catch (error) {
