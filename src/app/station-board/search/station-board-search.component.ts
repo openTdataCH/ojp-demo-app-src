@@ -187,6 +187,8 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
       }
 
       this.radius = radius;
+      const replaceUrl = true;
+      this.updateURLs(replaceUrl);
     });
     this.mapSubscriptions.add(radiusUpdated);
 
@@ -495,20 +497,21 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     return queryParams;
   }
 
-  private updateURLs() {
+  private updateURLs(replaceUrl = false) {
     const queryParams = this.computeQueryParams();
-    this.updateCurrentURL(this.router, this.route, queryParams);
+    this.updateCurrentURL(this.router, this.route, queryParams, replaceUrl);
 
     this.permalinkRelativeURL = document.location.pathname.replace('/embed', '') + '?' + queryParams.toString();
     this.updateLinkedURLs(queryParams);
   }
 
-  private updateCurrentURL(router: Router, route: ActivatedRoute, urlSearchParams: URLSearchParams) {
+  private updateCurrentURL(router: Router, route: ActivatedRoute, urlSearchParams: URLSearchParams, replaceUrl: boolean) {
     const queryParams = Object.fromEntries(urlSearchParams.entries());
 
     router.navigate([], {
       relativeTo: route,
       queryParams: queryParams,
+      replaceUrl: replaceUrl,
     });
   }
 
