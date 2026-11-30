@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
@@ -28,6 +28,7 @@ type PageModel = {
   templateUrl: './web-footer.html',
 })
 export class WebFooterComponent implements OnInit {
+  @Input() showCurrentTripControls = false;
   public model: PageModel;
 
   constructor() {
