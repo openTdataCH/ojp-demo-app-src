@@ -91,6 +91,155 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     this.mapService.addRasterLayers(map);
 
     this.stopEventServiceRenderer = new StopEventServiceRenderer(map);
+
+  private addRadiusLayers(map: mapgl.Map): void {
+    map.addSource('station-board-radius', {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
+
+    map.addLayer({
+      id: 'station-board-radius-fill',
+      type: 'fill',
+      source: 'station-board-radius',
+      paint: {
+        'fill-color': '#0066cc',
+        'fill-opacity': 0.12,
+      },
+    });
+
+    map.addLayer({
+      id: 'station-board-radius-outline',
+      type: 'line',
+      source: 'station-board-radius',
+      paint: {
+        'line-color': '#0066cc',
+        'line-width': 2,
+      },
+    });
+  }
+
+  private updateRadiusCircle(map: mapgl.Map, searchPlace: StationBoardSearchPlace | null, radius: number | null): void {
+    const data: GeoJSON.FeatureCollection<GeoJSON.Polygon> = {
+      type: 'FeatureCollection',
+      features: [],
+    };
+
+    if (searchPlace !== null && radius !== null) {
+      const earthRadius = 6371000;
+      const angularRadius = radius / earthRadius;
+      const centerLatitude = searchPlace.geoPosition.latitude * Math.PI / 180;
+      const centerLongitude = searchPlace.geoPosition.longitude * Math.PI / 180;
+      const coordinates: number[][] = [];
+      const pointCount = 64;
+
+      for (let index = 0; index < pointCount; index += 1) {
+        const bearing = index * 2 * Math.PI / pointCount;
+        const latitude = Math.asin(
+          Math.sin(centerLatitude) * Math.cos(angularRadius)
+          + Math.cos(centerLatitude) * Math.sin(angularRadius) * Math.cos(bearing)
+        );
+        const longitude = centerLongitude + Math.atan2(
+          Math.sin(bearing) * Math.sin(angularRadius) * Math.cos(centerLatitude),
+          Math.cos(angularRadius) - Math.sin(centerLatitude) * Math.sin(latitude)
+        );
+
+        coordinates.push([longitude * 180 / Math.PI, latitude * 180 / Math.PI]);
+      }
+
+      coordinates.push(coordinates[0]);
+      data.features.push({
+        type: 'Feature',
+        properties: {},
+        geometry: {
+          type: 'Polygon',
+          coordinates: [coordinates],
+        },
+      });
+    }
+
+    const source = map.getSource('station-board-radius') as mapgl.GeoJSONSource;
+    source.setData(data);
+    this._updateRadiusHandle(map, searchPlace, radius);
+  }
+
+  private _updateRadiusHandle(map: mapgl.Map, searchPlace: StationBoardSearchPlace | null, radius: number | null): void {
+    if (searchPlace === null || radius === null) {
+      this.radiusHandle?.remove();
+      this.radiusHandle = null;
+      this.isRadiusHandleDragging = false;
+      return;
+    }
+
+    if (this.radiusHandle === null) {
+      const handleElement = document.createElement('div');
+      handleElement.title = 'Drag to adjust radius';
+      handleElement.style.width = '16px';
+      handleElement.style.height = '16px';
+      handleElement.style.borderRadius = '50%';
+      handleElement.style.backgroundColor = '#ffffff';
+      handleElement.style.border = '2px solid #0066cc';
+      handleElement.style.cursor = 'grab';
+      handleElement.addEventListener('click', event => {
+        event.stopPropagation();
+      });
+
+      this.radiusHandle = new mapgl.Marker({ element: handleElement, draggable: true });
+      this.radiusHandle.on('dragstart', () => {
+        this.isRadiusHandleDragging = true;
+      });
+      this.radiusHandle.on('drag', () => {
+        this._updateRadiusFromHandle();
+      });
+      this.radiusHandle.on('dragend', () => {
+        this.isRadiusHandleDragging = false;
+        this._updateRadiusFromHandle(true);
+      });
+    }
+
+    if (this.isRadiusHandleDragging) {
+      return;
+    }
+
+    const angularRadius = radius / 6371000;
+    const centerLatitude = searchPlace.geoPosition.latitude * Math.PI / 180;
+    const centerLongitude = searchPlace.geoPosition.longitude * Math.PI / 180;
+    const latitude = Math.asin(
+      Math.sin(centerLatitude) * Math.cos(angularRadius)
+      + Math.cos(centerLatitude) * Math.sin(angularRadius) * Math.cos(this.radiusHandleBearing)
+    );
+    const longitude = centerLongitude + Math.atan2(
+      Math.sin(this.radiusHandleBearing) * Math.sin(angularRadius) * Math.cos(centerLatitude),
+      Math.cos(angularRadius) - Math.sin(centerLatitude) * Math.sin(latitude)
+    );
+    this.radiusHandle.setLngLat([longitude * 180 / Math.PI, latitude * 180 / Math.PI]);
+    this.radiusHandle.addTo(map);
+  }
+
+  private _updateRadiusFromHandle(dragEnded = false): void {
+    const searchPlace = this.stationBoardService.searchPlaceUpdated.value;
+    if (searchPlace === null || this.radiusHandle === null) {
+      return;
+    }
+
+    const handlePosition = this.radiusHandle.getLngLat();
+    const centerLatitude = searchPlace.geoPosition.latitude * Math.PI / 180;
+    const handleLatitude = handlePosition.lat * Math.PI / 180;
+    const longitudeDifference = (handlePosition.lng - searchPlace.geoPosition.longitude) * Math.PI / 180;
+    this.radiusHandleBearing = Math.atan2(
+      Math.sin(longitudeDifference) * Math.cos(handleLatitude),
+      Math.cos(centerLatitude) * Math.sin(handleLatitude)
+      - Math.sin(centerLatitude) * Math.cos(handleLatitude) * Math.cos(longitudeDifference)
+    );
+
+    const center = new mapgl.LngLat(searchPlace.geoPosition.longitude, searchPlace.geoPosition.latitude);
+    const radius = Math.max(1, Math.round(center.distanceTo(handlePosition)));
+    this.ngZone.run(() => {
+      this.stationBoardService.searchRadiusUpdated.next(radius);
+      if (dragEnded) {
+        this.stationBoardService.searchRadiusDragEnded.emit();
+      }
+    });
   }
 
   private updateMapForEntry(stopEvent: StopEventResult | null) {
