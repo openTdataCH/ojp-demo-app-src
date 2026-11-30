@@ -19,6 +19,7 @@ export class AppMapLayer {
     private layerKey: string;
 
     private map: mapgl.Map;
+    private mapRemoved = false;
     private restrictionType: OJP_Types.PlaceTypeEnum;
     public restrictionPOI: POI_Restriction | null;
     public minZoom: number;
@@ -37,6 +38,9 @@ export class AppMapLayer {
         this.layerKey = layerKey;
 
         this.map = map;
+        map.once('remove', () => {
+            this.mapRemoved = true;
+        });
         this.restrictionType = appMapLayerOptions.LIR_Restriction_Type;
         
         if (appMapLayerOptions.LIR_POI_Type) {
@@ -197,6 +201,9 @@ export class AppMapLayer {
         }
         
         const response = await request.fetchResponse(ojpSDK);
+        if (this.mapRemoved) {
+            return;
+        }
 
         this.lastOJPRequest = request;
 

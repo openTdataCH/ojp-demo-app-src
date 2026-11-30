@@ -221,8 +221,12 @@ export class MapService {
     // The map type select is added via innerHTML, so Angular change binding is unavailable here.
     const select = document.getElementById('mapTypeSelect') as HTMLSelectElement;
     if (select) {
-      select.addEventListener('change', () => {
+      const onMapTypeChanged = () => {
         this.mapTypeChanged(map, select.value);
+      };
+      select.addEventListener('change', onMapTypeChanged);
+      map.once('remove', () => {
+        select.removeEventListener('change', onMapTypeChanged);
       });
     }
 
