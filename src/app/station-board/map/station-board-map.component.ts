@@ -3,6 +3,7 @@ import { combineLatest, Subscription } from 'rxjs';
 
 import { SbbDialog } from '@sbb-esta/angular/dialog';
 
+import * as GeoJSON from 'geojson';
 import mapgl from 'maplibre-gl'
 
 import { MapService } from '../../shared/services/map.service';
