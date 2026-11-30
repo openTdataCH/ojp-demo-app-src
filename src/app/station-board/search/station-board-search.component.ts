@@ -488,6 +488,10 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
       queryParams.append('v', '1');
     }
 
+    if (FLAG_USE_2nd_SHAPE_PROVIDER) {
+      queryParams.set('shapes', 'yes');
+    }
+
     return queryParams;
   }
 
