@@ -50,6 +50,8 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   
   public useRadius: boolean = false;
   public radius: number | null = DEFAULT_SEARCH_RADIUS;
+  
+  private mapSubscriptions = new Subscription();
   private stopEventSearchId = 0;
   
   public searchTime: string;
