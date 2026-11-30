@@ -8,14 +8,10 @@ import mapgl from 'maplibre-gl'
 import { IMapBoundsData, MapService } from '../shared/services/map.service';
 import { UserTripService } from '../shared/services/user-trip.service';
 
-import { MapHelpers } from './helpers/map.helpers';
-
 import { TripRenderController } from './controllers/trip-render-controller';
 import { LanguageService } from '../shared/services/language.service';
 import { PlaceLocation } from '../shared/models/place/location';
-import { AnyPlace, PlaceBuilder, sortPlaces } from '../shared/models/place/place-builder';
-import { OJPHelpers } from '../helpers/ojp-helpers';
-import { OJP_VERSION } from '../config/constants';
+import { AnyPlace } from '../shared/models/place/place-builder';
 import { JourneyPointType } from '../shared/types/_all';
 
 @Component({
@@ -180,45 +176,17 @@ export class MapComponent implements OnInit, AfterViewInit {
   private async handleMarkerDrag(marker: mapgl.Marker, endpointType: JourneyPointType) {
     const lngLat = marker.getLngLat();
 
-    let place = new PlaceLocation(lngLat.lng, lngLat.lat);
+    let place: AnyPlace = new PlaceLocation(lngLat.lng, lngLat.lat);
 
     this.mapLoadingPromise?.then(async map => {
-      const nearbyPlace = await this.tryToFindNearbyPlace(map, lngLat);
-      if (nearbyPlace) {
-        place = nearbyPlace;
+      const sdk = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
+      const nearbyPlaces = await this.mapService.findNearbyPlaces(map, lngLat, sdk);
+      if (nearbyPlaces.length > 0) {
+        place = nearbyPlaces[0];
       }
 
       this.userTripService.updateTripEndpoint(place, endpointType, 'MapDragend');  
     });
-  }
-
-  private async tryToFindNearbyPlace(map: mapgl.Map, lngLat: mapgl.LngLat): Promise<AnyPlace | null> {
-    const centerPlace = new PlaceLocation(lngLat.lng, lngLat.lat);
-    
-    const bbox = MapHelpers.bboxFromLngLatWidthPx(map, lngLat, 20, 20);
-    MapHelpers.highlightBBOXOnMap(bbox, map);
-
-    const ojpSDK = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
-    const request = ojpSDK.requests.LocationInformationRequest.initWithBBOX(bbox, ['stop'], 300);
-
-    const response = await request.fetchResponse(ojpSDK);
-    if (!response.ok) {
-      return null;
-    }
-
-    const placeResults = OJPHelpers.parseAnyPlaceResult(OJP_VERSION, response);
-    const places = placeResults.map(placeResult => {
-      const place = PlaceBuilder.initWithPlaceResultSchema(OJP_VERSION, placeResult);
-      return place;
-    }).filter(Boolean) as AnyPlace[];
-
-    if (places.length === 0) {
-      return null;
-    }
-
-    const sortedPlaces = sortPlaces(places, centerPlace);
-    
-    return sortedPlaces[0];
   }
 
   private onMapLoad(map: mapgl.Map) {
