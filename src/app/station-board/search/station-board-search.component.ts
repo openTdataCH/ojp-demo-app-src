@@ -809,6 +809,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   public async loadCustomXMLPopover() {
     const dialogRef = this.customXmlPopover.open(CustomStopEventXMLPopoverComponent, {
       position: { top: '20px' },
+      width: '50vw',
     });
     dialogRef.afterOpened().subscribe(() => {
       this.notificationToast.dismiss();
