@@ -96,6 +96,26 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       });
     });
     this.mapSubscriptions.add(entrySelected);
+
+    const panToStopRequested = this.stationBoardService.panToStopRequested.subscribe(lngLat => {
+      const selectionId = this.entrySelectionId;
+      this.mapLoadingPromise?.then(map => {
+        if (selectionId !== this.entrySelectionId) {
+          return;
+        }
+
+        this.ngZone.runOutsideAngular(() => {
+          const point = map.project(lngLat);
+          const canvas = map.getCanvas();
+          const isInView = point.x >= 0 && point.x <= canvas.clientWidth
+            && point.y >= 0 && point.y <= canvas.clientHeight;
+          if (!isInView) {
+            map.panTo(lngLat);
+          }
+        });
+      });
+    });
+    this.mapSubscriptions.add(panToStopRequested);
   }
   
   private initMap() {

@@ -23,6 +23,7 @@ export class StationBoardService {
     public searchRadiusDragEnded = new EventEmitter<void>();
     public stationBoardDataUpdated = new EventEmitter<StationBoardData>();
     public stationBoardEntrySelected = new EventEmitter<StopEventResult | null>();
+    public panToStopRequested = new EventEmitter<mapgl.LngLatLike>();
     public stationOnMapClicked = new EventEmitter<mapgl.MapGeoJSONFeature>();
     public searchMarkerDropped = new EventEmitter<StationBoardSearchPlace>();
     public stageChanged = new EventEmitter<APP_STAGE>();

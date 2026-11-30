@@ -105,11 +105,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
       }
 
       const newIDx = parseInt(newIDxS, 10);
-      if (this.selectedIDx === newIDx) {
-        return;
-      }
-
-      this.selectDataRowAtIndex(newIDx);
+      this._selectClickedEntry(newIDx);
     })
   }
 
@@ -118,6 +114,18 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
 
     const stationBoardEntry = this.stopEventsData[idx];
     this.stationBoardService.stationBoardEntrySelected.emit(stationBoardEntry.stopEvent);
+  }
+
+  private _selectClickedEntry(idx: number): void {
+    if (this.selectedIDx !== idx) {
+      this.selectDataRowAtIndex(idx);
+    }
+
+    const stopEvent = this.stopEventsData[idx].stopEvent;
+    const place = stopEvent.thisCall.place ?? this.stationBoardService.searchPlaceUpdated.value;
+    if (place !== null) {
+      this.stationBoardService.panToStopRequested.emit(place.geoPosition.asLngLat());
+    }
   }
 
   public hasDelay(stopEvent: StationBoardModel): boolean {
@@ -288,9 +296,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
       return stopPointData;
     });
 
-    if (this.selectedIDx !== idx) {
-      this.selectDataRowAtIndex(idx);
-    }
+    this._selectClickedEntry(idx);
   }
 
   public zoomToStop(stopPoint: LegStopPointData): void {
