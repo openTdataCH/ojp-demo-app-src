@@ -24,6 +24,7 @@ export class StationBoardService {
     public stationBoardDataUpdated = new EventEmitter<StationBoardData>();
     public stationBoardEntrySelected = new EventEmitter<StopEventResult | null>();
     public stationOnMapClicked = new EventEmitter<mapgl.MapGeoJSONFeature>();
+    public searchMarkerDropped = new EventEmitter<StationBoardSearchPlace>();
     public stageChanged = new EventEmitter<APP_STAGE>();
 
     public searchDate = new Date();
