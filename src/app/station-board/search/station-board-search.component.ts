@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { debounceTime, map, Subscription } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 
@@ -11,7 +12,7 @@ import * as GeoJSON from 'geojson';
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
-import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
+import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
 
 import { OJPHelpers } from '../../helpers/ojp-helpers';
 
