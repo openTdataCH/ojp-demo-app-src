@@ -1,6 +1,7 @@
-import { AfterViewInit, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { SbbDialog } from '@sbb-esta/angular/dialog';
+import { Subscription } from 'rxjs';
 
 import * as OJP from 'ojp-sdk';
 
@@ -51,11 +52,12 @@ interface StationBoardModel {
   styleUrls: ['./station-board-result.component.scss'],
   templateUrl: './station-board-result.component.html',
 })
-export class StationBoardResultComponent implements OnInit, AfterViewInit {
+export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('stationBoardWrapper') stationBoardWrapperRef: ElementRef | undefined;
   public stopEventsData: StationBoardModel[];
   public selectedIDx: number | null;
   public stationBoardType: StationBoardType;
+  private resultSubscription: Subscription | null = null;
 
   constructor(private stationBoardService: StationBoardService, private tripInfoResultPopover: SbbDialog, private sanitizer: DomSanitizer) {
     this.stopEventsData = [];
@@ -64,7 +66,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.stationBoardService.stationBoardDataUpdated.subscribe(stationBoardData => {
+    this.resultSubscription = this.stationBoardService.stationBoardDataUpdated.subscribe(stationBoardData => {
       this.stationBoardType = stationBoardData.type
 
       const stopEvents = stationBoardData.items;
@@ -80,6 +82,10 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit {
         this.stationBoardService.stationBoardEntrySelected.emit(null);
       }
     })
+  }
+
+  ngOnDestroy(): void {
+    this.resultSubscription?.unsubscribe();
   }
 
   ngAfterViewInit(): void {
