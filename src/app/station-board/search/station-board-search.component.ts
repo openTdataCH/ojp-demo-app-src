@@ -638,11 +638,12 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     const mapPlaces = OJPHelpers.parseAnyPlaceContext(OJP_VERSION, response.value.stopEventResponseContext);
     const mapSituations = OJPHelpers.parseAnySituationsContext(this.sanitizer, OJP_VERSION, response.value.stopEventResponseContext, this.languageService.language);
 
+    const results = response.value.stopEventResult ?? [];
     const stopEventResultsSchema: OJP_Types.StopEventResultSchema[] = (() => {
       if (isOJPv2) {
-        return response.value.stopEventResult as OJP_Types.StopEventResultSchema[];
+        return results as OJP_Types.StopEventResultSchema[];
       } else {
-        const stopEventResultsOJPv1 = response.value.stopEventResult as OJP_Types.OJPv1_StopEventResultSchema[];
+        const stopEventResultsOJPv1 = results as OJP_Types.OJPv1_StopEventResultSchema[];
 
         const stopEventResultsOJPv2: OJP_Types.StopEventResultSchema[] = [];
         stopEventResultsOJPv1.forEach(stopEventResultOJPv1 => {
