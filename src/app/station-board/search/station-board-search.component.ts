@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 
@@ -37,7 +37,7 @@ import { DataHelpers } from '../../helpers/data-helpers';
   templateUrl: './station-board-search.component.html',
   styleUrls: ['./station-board-search.component.scss']
 })
-export class StationBoardSearchComponent implements OnInit {
+export class StationBoardSearchComponent implements OnInit, OnDestroy {
   @ViewChild(SbbExpansionPanel, { static: true }) searchPanel: SbbExpansionPanel | undefined;
 
   public stationBoardType: StationBoardType;
@@ -158,6 +158,10 @@ export class StationBoardSearchComponent implements OnInit {
 
     this.customInitFromParams();
     this.stationBoardService.stageChanged.emit(this.userTripService.currentAppStage);
+  }
+
+  ngOnDestroy(): void {
+    this.mapSubscriptions.unsubscribe();
   }
 
   private customInitFromParams() {

@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { combineLatest, Subscription } from 'rxjs';
 
 import { SbbDialog } from '@sbb-esta/angular/dialog';
@@ -19,8 +19,9 @@ import { StopEventResult } from '../../shared/models/stop-event-result';
   templateUrl: './station-board-map.component.html',
   styleUrls: ['./station-board-map.component.scss']
 })
-export class StationBoardMapComponent implements OnInit {
+export class StationBoardMapComponent implements OnInit, OnDestroy {
   public mapLoadingPromise: Promise<mapgl.Map> | null;
+  private map: mapgl.Map | null = null;
   private stopEventServiceRenderer: StopEventServiceRenderer | null
   private mapSubscriptions = new Subscription();
 
@@ -30,9 +31,19 @@ export class StationBoardMapComponent implements OnInit {
     private debugXmlPopover: SbbDialog,
     private stationBoardService: StationBoardService,
     private languageService: LanguageService
+    private ngZone: NgZone,
   ) {
     this.mapLoadingPromise = null;
     this.stopEventServiceRenderer = null;
+  }
+
+  ngOnDestroy(): void {
+    this.mapSubscriptions.unsubscribe();
+    this.ngZone.runOutsideAngular(() => {
+      this.map?.remove();
+    });
+    this.map = null;
+    this.mapLoadingPromise = null;
   }
 
   ngOnInit(): void {
@@ -53,18 +64,27 @@ export class StationBoardMapComponent implements OnInit {
   }
   
   private initMap() {
-    const map = this.mapService.createMap('map_canvas_station_board');
+    this.ngZone.runOutsideAngular(() => {
+      const map = this.mapService.createMap('map_canvas_station_board');
+      this.map = map;
 
-    this.mapLoadingPromise = new Promise<mapgl.Map>((resolve, reject) => {
-      map.on('load', ev => {
-        resolve(map);
-        this.onMapLoad(map);
+      this.mapLoadingPromise = new Promise<mapgl.Map>(resolve => {
+        map.once('load', () => {
+          resolve(map);
+          this.onMapLoad(map);
+        });
       });
     });
   }
 
   private onMapLoad(map: mapgl.Map) {
-    this.mapService.addControls(map, this.debugXmlPopover, this.userTripService, this.languageService);
+    if (this.mapSubscriptions.closed) {
+      return;
+    }
+
+    this.ngZone.run(() => {
+      this.mapService.addControls(map, this.debugXmlPopover, this.userTripService, this.languageService);
+    });
 
     this.addMapListeners(map);
 
@@ -104,7 +124,9 @@ export class StationBoardMapComponent implements OnInit {
       const nearbyFeatures = MapHelpers.queryNearbyFeaturesByLayerIDs(map, ev.lngLat, ['stops-circle', 'stops-label']);
       if (nearbyFeatures.length > 0) {
         const nearbyFeature = nearbyFeatures[0];
-        this.stationBoardService.stationOnMapClicked.emit(nearbyFeature.feature);
+        this.ngZone.run(() => {
+          this.stationBoardService.stationOnMapClicked.emit(nearbyFeature.feature);
+        });
       }
     });
   }
