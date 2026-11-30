@@ -8,6 +8,9 @@ import * as OJP from 'ojp-sdk';
 import { StationBoardService } from '../station-board.service';
 
 import { OJPHelpers } from '../../helpers/ojp-helpers';
+import { LegStopPointData } from '../../shared/components/service-stops.component';
+import { PlaceLocation } from '../../shared/models/place/location';
+import { MapService } from '../../shared/services/map.service';
 import { TripInfoResultPopoverComponent } from '../../journey/journey-result-row/result-trip-leg/trip-info-result-popover/trip-info-result-popover.component';
 import { StationBoardType } from '../types/stop-event';
 import { StopEventResult } from '../../shared/models/stop-event-result';
@@ -41,6 +44,8 @@ interface StationBoardModel {
   
   stopPlatform: string | null
   stopPlatformActual: string | null
+  stopCalls: StopPointCall[]
+  expandedStops: LegStopPointData[] | null
 
   situations: SituationContent[]
 
@@ -61,7 +66,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
   public stationBoardType: StationBoardType;
   private resultSubscription: Subscription | null = null;
 
-  constructor(private stationBoardService: StationBoardService, private tripInfoResultPopover: SbbDialog, private sanitizer: DomSanitizer) {
+  constructor(private stationBoardService: StationBoardService, private tripInfoResultPopover: SbbDialog, private sanitizer: DomSanitizer, private mapService: MapService) {
     this.stopEventsData = [];
     this.selectedIDx = null;
     this.stationBoardType = 'Departures';
@@ -231,6 +236,11 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
     const service = stopEvent.service;
     const serviceIconFilename = OJPHelpers.computeIconFilenameForService(service);
 
+    let stopCalls = stopEvent.nextCalls;
+    if (this.stationBoardType === 'Arrivals') {
+      stopCalls = stopEvent.prevCalls;
+    }
+
     const model = <StationBoardModel>{
       stopEvent: stopEvent,
       serviceLineNumber: stopEvent.service.publishedServiceName.text ?? 'n/a',
@@ -248,6 +258,8 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
       },
       stopPlatform: stopEvent.thisCall.platform.timetable,
       stopPlatformActual: stopPlatformActual,
+      stopCalls: stopCalls,
+      expandedStops: null,
       
       situations: stopEvent.situationsContent,
 
@@ -257,6 +269,38 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
     }
 
     return model;
+  }
+
+  public toggleStops(idx: number): void {
+    const stopEntry = this.stopEventsData[idx];
+    if (stopEntry.expandedStops !== null) {
+      stopEntry.expandedStops = null;
+      return;
+    }
+
+    stopEntry.expandedStops = stopEntry.stopCalls.map(stopCall => {
+      const stopPointData = <LegStopPointData>{
+        locationText: stopCall.place?.computeName() ?? stopCall.stopPointName,
+      };
+      StopPointHelpers.updateLocationDataWithTime(stopPointData, stopCall);
+      stopPointData.platformAssistanceIconPath = StopPointHelpers.computePlatformAssistanceIconPath(stopCall.vehicleAccessType);
+      stopPointData.platformAssistanceTooltip = StopPointHelpers.computePlatformAssistanceTooltip(stopCall.vehicleAccessType);
+      return stopPointData;
+    });
+
+    if (this.selectedIDx !== idx) {
+      this.selectDataRowAtIndex(idx);
+    }
+  }
+
+  public zoomToStop(stopPoint: LegStopPointData): void {
+    const geoPosition = stopPoint.geoPosition;
+    if (geoPosition === null) {
+      return;
+    }
+
+    const location = new PlaceLocation(geoPosition.longitude, geoPosition.latitude);
+    this.mapService.tryToCenterAndZoomToPlace(location);
   }
 
   public loadTripInfoResultPopover(journeyRef: string) {
