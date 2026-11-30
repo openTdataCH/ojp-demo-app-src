@@ -47,6 +47,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
   ) {
     this.mapLoadingPromise = null;
     this.stopEventServiceRenderer = null;
+    this.searchMarker = null;
   }
 
   ngOnDestroy(): void {
