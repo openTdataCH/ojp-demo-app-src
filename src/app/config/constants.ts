@@ -235,6 +235,16 @@ export const MAP_HIDDEN_BASE_LAYER_IDS = [
   
   'railstation_21_gen',
   'railstation_12_22_gen',
+
+  'railstation_1x',
+  'railstation_2x',
+  'railstation_3x',
+  'station_1x_skilift_osm',
+  'station_1x_bus',
+  'station_1x_gondola',
+  'station_1x_ship_gen',
+  'station_1x_div',
+  'station_2x_div',
 ];
 
 export const TRIP_REQUEST_DEFAULT_NUMBER_OF_RESULTS = 5;

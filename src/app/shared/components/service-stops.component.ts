@@ -35,6 +35,7 @@ export interface LegStopPointData {
 })
 export class ServiceStopsComponent implements OnInit, AfterViewInit {
   @Input() stopPointsData: LegStopPointData[] = []
+  @Input() compact = false;
   @Output() locationSelected = new EventEmitter<LegStopPointData>()
   @Output() onExampleTripLocationsUpdated = new EventEmitter<number[]>()
 
@@ -49,7 +50,9 @@ export class ServiceStopsComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    this.emitSelectedEndpoints();
+    if (!this.compact) {
+      this.emitSelectedEndpoints();
+    }
   }
 
   zoomToLocation(stopPoint: LegStopPointData) {

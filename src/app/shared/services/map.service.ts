@@ -1,6 +1,7 @@
 import { Injectable, EventEmitter } from '@angular/core'
 
 import mapgl from 'maplibre-gl';
+import type { AnySDK } from 'ojp-sdk';
 
 import { SbbDialog } from '@sbb-esta/angular/dialog';
 
@@ -10,8 +11,10 @@ import { MapDebugControl } from '../../map/controls/map-debug-control'
 import { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { LanguageService } from './language.service';
 import { TripGeoController } from '../controllers/trip-geo-controller';
-import { MAP_HIDDEN_BASE_LAYER_IDS, MAP_RASTER_LAYERS } from '../../config/constants';
-import { AnyPlace } from '../models/place/place-builder';
+import { MAP_HIDDEN_BASE_LAYER_IDS, MAP_RASTER_LAYERS, OJP_VERSION } from '../../config/constants';
+import { OJPHelpers } from '../../helpers/ojp-helpers';
+import { PlaceLocation } from '../models/place/location';
+import { AnyPlace, PlaceBuilder, sortPlaces } from '../models/place/place-builder';
 import { Trip } from '../models/trip/trip';
 import { APP_CONFIG } from '../../config/app-config';
 
@@ -110,6 +113,30 @@ export class MapService {
     });
   }
 
+  public async findNearbyPlaces(map: mapgl.Map, lngLat: mapgl.LngLat, sdk: AnySDK): Promise<AnyPlace[]> {
+    const bbox = MapHelpers.bboxFromLngLatWidthPx(map, lngLat, 20, 20);
+    MapHelpers.highlightBBOXOnMap(bbox, map);
+
+    const request = sdk.requests.LocationInformationRequest.initWithBBOX(bbox, ['stop'], 300);
+    const response = await request.fetchResponse(sdk);
+    if (!response.ok) {
+      return [];
+    }
+
+    const placeResults = OJPHelpers.parseAnyPlaceResult(OJP_VERSION, response);
+    const places: AnyPlace[] = [];
+    for (const placeResult of placeResults) {
+      const place = PlaceBuilder.initWithPlaceResultSchema(OJP_VERSION, placeResult);
+      if (place !== null) {
+        places.push(place);
+      }
+    }
+
+    const centerPlace = new PlaceLocation(lngLat.lng, lngLat.lat);
+    const sortedPlaces = sortPlaces(places, centerPlace);
+    return sortedPlaces;
+  }
+
   public zoomToTrip(trip: Trip) {
     const tripController = new TripGeoController(trip);
 
@@ -194,8 +221,12 @@ export class MapService {
     // The map type select is added via innerHTML, so Angular change binding is unavailable here.
     const select = document.getElementById('mapTypeSelect') as HTMLSelectElement;
     if (select) {
-      select.addEventListener('change', () => {
+      const onMapTypeChanged = () => {
         this.mapTypeChanged(map, select.value);
+      };
+      select.addEventListener('change', onMapTypeChanged);
+      map.once('remove', () => {
+        select.removeEventListener('change', onMapTypeChanged);
       });
     }
 

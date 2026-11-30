@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Input, OnInit } from '@angular/core';
 
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
@@ -28,13 +28,14 @@ type PageModel = {
   templateUrl: './web-footer.html',
 })
 export class WebFooterComponent implements OnInit {
+  @Input() showCurrentTripControls = false;
   public model: PageModel;
 
   constructor() {
     const isTopograhicPlaceMapLayerEnabled = DEBUG_LEVEL === 'DEBUG';
 
     this.model = {
-      lastUpdate: '27.Nov 2026',
+      lastUpdate: '30.Nov 2026',
       shapesEnabled: FLAG_USE_2nd_SHAPE_PROVIDER,
       isTopograhicPlaceMapLayerEnabled: isTopograhicPlaceMapLayerEnabled,
       rasterLayers: MAP_RASTER_LAYERS,

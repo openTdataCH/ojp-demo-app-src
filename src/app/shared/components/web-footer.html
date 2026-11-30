@@ -154,22 +154,24 @@
           </div>
         </div>
 
-        <div class="d-flex flex-row map-layer-group-header mt-2">
-          <div class="flex-grow-1">Current Trip</div>
-          <div>
-            <a class="content-collapse align-middle" href="#map_layers_current_trip_body" data-bs-toggle="collapse" aria-expanded="true" aria-controls="map_layers_current_trip_body">
-              <i class="bi bi-plus-circle"></i>
-              <i class="bi bi-dash-circle"></i>
-            </a>
+        <ng-container *ngIf="this.showCurrentTripControls">
+          <div class="d-flex flex-row map-layer-group-header mt-2">
+            <div class="flex-grow-1">Current Trip</div>
+            <div>
+              <a class="content-collapse align-middle" href="#map_layers_current_trip_body" data-bs-toggle="collapse" aria-expanded="true" aria-controls="map_layers_current_trip_body">
+                <i class="bi bi-plus-circle"></i>
+                <i class="bi bi-dash-circle"></i>
+              </a>
+            </div>
           </div>
-        </div>
 
-        <div class="collapse show map-layer-group-body" id="map_layers_current_trip_body">
-          <label class="d-flex gap-1 align-items-center">
-            <input type="checkbox" class="map-style-layer-checkbox align-middle" data-map-layer-id="ojp-trip-leg-label">
-            <span class="layer-text">Leg labels</span>
-          </label>
-        </div>
+          <div class="collapse show map-layer-group-body" id="map_layers_current_trip_body">
+            <label class="d-flex gap-1 align-items-center">
+              <input type="checkbox" class="map-style-layer-checkbox align-middle" data-map-layer-id="ojp-trip-leg-label">
+              <span class="layer-text">Leg labels</span>
+            </label>
+          </div>
+        </ng-container>
 
       </div>
     </div>

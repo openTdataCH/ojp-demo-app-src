@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { debounceTime, map, Subscription } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer } from '@angular/platform-browser';
 
@@ -11,7 +12,7 @@ import * as GeoJSON from 'geojson';
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
-import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
+import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
 
 import { OJPHelpers } from '../../helpers/ojp-helpers';
 
@@ -19,11 +20,12 @@ import { UserTripService } from '../../shared/services/user-trip.service';
 import { MapService } from '../../shared/services/map.service';
 import { LanguageService } from '../../shared/services/language.service';
 
-import { StationBoardData, StationBoardService } from '../station-board.service';
+import { StationBoardData, StationBoardSearchPlace, StationBoardService } from '../station-board.service';
 import { DebugXmlPopoverComponent } from '../../search-form/debug-xml-popover/debug-xml-popover.component';
 import { CustomStopEventXMLPopoverComponent } from './custom-stop-event-xml-popover/custom-stop-event-xml-popover.component';
 import { EmbedStationBoardPopoverComponent } from './embed-station-board-popover/embed-station-board-popover.component';
 import { StationBoardType } from '../types/stop-event';
+import { PlaceLocation } from '../../shared/models/place/location';
 import { StopPlace } from '../../shared/models/place/stop-place';
 import { StopEventResult } from '../../shared/models/stop-event-result';
 import { AnyStopEventRequestResponse } from '../../shared/types/_all';
@@ -32,17 +34,25 @@ import { AnyPlace, PlaceBuilder } from '../../shared/models/place/place-builder'
 import { GeoPositionBBOX } from '../../shared/models/geo/geoposition-bbox';
 import { DataHelpers } from '../../helpers/data-helpers';
 
+const DEFAULT_SEARCH_RADIUS = 100;
+
 @Component({
   selector: 'station-board-search',
   templateUrl: './station-board-search.component.html',
   styleUrls: ['./station-board-search.component.scss']
 })
-export class StationBoardSearchComponent implements OnInit {
+export class StationBoardSearchComponent implements OnInit, OnDestroy {
   @ViewChild(SbbExpansionPanel, { static: true }) searchPanel: SbbExpansionPanel | undefined;
 
   public stationBoardType: StationBoardType;
 
-  public stopPlace: StopPlace | null;
+  public searchPlace: StationBoardSearchPlace | null;
+  
+  public useRadius: boolean = false;
+  public radius: number | null = DEFAULT_SEARCH_RADIUS;
+  
+  private mapSubscriptions = new Subscription();
+  private stopEventSearchId = 0;
   
   public searchTime: string;
   
@@ -67,6 +77,18 @@ export class StationBoardSearchComponent implements OnInit {
   
   public useRealTimeDataType: OJP_Types.UseRealtimeDataEnum;
   public useRealTimeDataTypes: OJP_Types.UseRealtimeDataEnum[];
+
+  get stopPlace(): StopPlace | null {
+    if (this.searchPlace instanceof StopPlace) {
+      return this.searchPlace;
+    }
+
+    return null;
+  }
+
+  get isCoordinateSearch(): boolean {
+    return this.searchPlace instanceof PlaceLocation;
+  }
 
   get searchDate() {
     return this.stationBoardService.searchDate;
@@ -101,7 +123,20 @@ export class StationBoardSearchComponent implements OnInit {
 
     this.stationBoardType = this.computeStationBoardType();
 
-    this.stopPlace = null;
+    const queryRadius = Number(this.queryParams.get('radius'));
+    if (Number.isFinite(queryRadius)) {
+      if (queryRadius > 0) {
+        this.useRadius = true;
+        this.radius = queryRadius;
+      }
+    }
+
+    this.searchPlace = this._readCoordinateSearchPlace();
+    if (this.isCoordinateSearch) {
+      this.useRadius = true;
+    }
+    this.stationBoardService.searchPlaceUpdated.next(this.searchPlace);
+    this.stationBoardService.searchRadiusUpdated.next(this.getSearchRadius());
 
     this.stationBoardService.searchDate = this.computeSearchDateTime();
     this.searchTime = OJP.DateHelpers.formatTimeHHMM(this.stationBoardService.searchDate);
@@ -138,26 +173,72 @@ export class StationBoardSearchComponent implements OnInit {
 
     this.exampleStopPlaces = [];
 
+    this.updateHeaderText();
     this.updateURLs();
   }
 
   async ngOnInit(): Promise<void> {
-    const userStopID = this.queryParams.get('stop_id');
-    if (userStopID) {
-      this.updateCurrentRequestData(userStopID);
+    const radiusUpdated = this.stationBoardService.searchRadiusUpdated.subscribe(radius => {
+      if (radius === null) {
+        return;
+      }
 
-      await this.fetchStopEventsForStopRef(userStopID);
-      this.lookupStopPlaceRef(userStopID);
+      if (radius === this.radius) {
+        return;
+      }
+
+      this.radius = radius;
+      this.updateHeaderText();
+      const replaceUrl = true;
+      this.updateURLs(replaceUrl);
+    });
+    this.mapSubscriptions.add(radiusUpdated);
+
+    const radiusDragEnded = this.stationBoardService.searchRadiusDragEnded.pipe(
+      map(() => {
+        const search = {
+          searchId: this.stopEventSearchId,
+          radius: this.getSearchRadius(),
+        };
+        return search;
+      }),
+      debounceTime(300),
+    ).subscribe(({ searchId, radius }) => {
+      if (searchId !== this.stopEventSearchId || radius === null || radius !== this.getSearchRadius()) {
+        return;
+      }
+
+      void this.searchSelectedPlace();
+    });
+    this.mapSubscriptions.add(radiusDragEnded);
+
+    const markerDropped = this.stationBoardService.searchMarkerDropped.subscribe(searchPlace => {
+      this._selectSearchPlace(searchPlace, false);
+      void this.searchSelectedPlace();
+    });
+    this.mapSubscriptions.add(markerDropped);
+
+    const stationOnMapClicked = this.stationBoardService.stationOnMapClicked.subscribe(feature => {
+      this.handleMapClick(feature);
+    });
+    this.mapSubscriptions.add(stationOnMapClicked);
+
+    const userStopID = this.queryParams.get('stop_id');
+    if (this.isCoordinateSearch) {
+      await this.searchSelectedPlace();
+    } else if (userStopID) {
+      await this._loadStopFromURL(userStopID);
     } else {
       await this.updateExamplePlaces();
     }
 
-    this.stationBoardService.stationOnMapClicked.subscribe(feature => {
-      this.handleMapClick(feature);
-    });
-
     this.customInitFromParams();
     this.stationBoardService.stageChanged.emit(this.userTripService.currentAppStage);
+  }
+
+  ngOnDestroy(): void {
+    this.mapSubscriptions.unsubscribe();
+    this.stopEventSearchId += 1;
   }
 
   private customInitFromParams() {
@@ -186,23 +267,36 @@ export class StationBoardSearchComponent implements OnInit {
   }
 
   public onStopPlaceSelected(place: AnyPlace) {
-    if (place.type !== 'stop') {
-      return;
+    if (place instanceof StopPlace) {
+      this._selectSearchPlace(place, true);
+    }
+  }
+
+  private _selectSearchPlace(place: StationBoardSearchPlace, centerMap: boolean): void {
+    this.stopEventSearchId += 1;
+    this.isSearching = false;
+    this._setSearchPlace(place, centerMap);
+    this.updateCurrentRequestData(place);
+    this.resetResultList();
+  }
+
+  private _setSearchPlace(place: StationBoardSearchPlace, centerMap: boolean): void {
+    this.searchPlace = place;
+    if (this.isCoordinateSearch) {
+      this.useRadius = true;
+      if (this.getSearchRadius() === null) {
+        this.radius = DEFAULT_SEARCH_RADIUS;
+      }
+      this.stationBoardService.searchRadiusUpdated.next(this.getSearchRadius());
+    }
+    this.stationBoardService.searchPlaceUpdated.next(place);
+
+    if (centerMap) {
+      this.mapService.tryToCenterAndZoomToPlace(place);
     }
 
-    const stopPlace = place as StopPlace;
-
-    this.updateCurrentRequestData(stopPlace.placeRef.ref);
-
-    this.stopPlace = stopPlace;
-
-    this.mapService.tryToCenterAndZoomToPlace(stopPlace);
-
     this.updateHeaderText();
-
     this.updateURLs();
-    
-    this.resetResultList();
   }
 
   public onDateTimeChanged() {
@@ -223,28 +317,61 @@ export class StationBoardSearchComponent implements OnInit {
     this.updateHeaderText();
   }
 
+  public onRadiusChanged(): void {
+    this.stationBoardService.searchRadiusUpdated.next(this.getSearchRadius());
+    this.updateHeaderText();
+    this.updateURLs();
+  }
+
+  private getSearchRadius(): number | null {
+    if (!this.useRadius) {
+      return null;
+    }
+
+    const radius = this.radius;
+    if (radius === null) {
+      return null;
+    }
+    if (!Number.isFinite(radius)) {
+      return null;
+    }
+    if (radius <= 0) {
+      return null;
+    }
+
+    return radius;
+  }
+
   public isSearchButtonDisabled(): boolean {
     if (this.isSearching) {
       return true;
     }
 
-    if (this.stopPlace === null) {
+    if (this.searchPlace === null) {
       return true;
+    }
+
+    if (this.useRadius) {
+      if (this.getSearchRadius() === null) {
+        return true;
+      }
     }
 
     return false;
   }
 
-  public async searchButtonClicked() {
+  public async searchSelectedPlace() {
     this.notificationToast.dismiss();
 
-    const stopPlaceRef = this.stopPlace?.placeRef.ref ?? null;
-    if (stopPlaceRef === null) {
-      console.error('ERROR - no stopPlaceRef available');
+    const searchPlace = this.searchPlace;
+    if (searchPlace === null) {
+      return;
+    }
+    if (this.useRadius && this.getSearchRadius() === null) {
       return;
     }
 
-    await this.fetchStopEventsForStopRef(stopPlaceRef);
+    await this.fetchStopEvents(searchPlace);
   }
 
   private computeSearchDateTime(): Date {
@@ -287,6 +414,29 @@ export class StationBoardSearchComponent implements OnInit {
     return defaultValue;
   }
 
+  private _readCoordinateSearchPlace(): PlaceLocation | null {
+    if (OJP_VERSION === '1.0' || this.queryParams.has('stop_id')) {
+      return null;
+    }
+
+    const latitudeParam = this.queryParams.get('lat');
+    const longitudeParam = this.queryParams.get('lon');
+    if (!latitudeParam?.trim() || !longitudeParam?.trim()) {
+      return null;
+    }
+
+    const latitude = Number(latitudeParam);
+    const longitude = Number(longitudeParam);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      return null;
+    }
+    if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+      return null;
+    }
+
+    return new PlaceLocation(longitude, latitude);
+  }
+
   private computeQueryParams(): URLSearchParams {
     const queryParams = new URLSearchParams();
     queryParams.set('lang', this.languageService.language);
@@ -295,9 +445,19 @@ export class StationBoardSearchComponent implements OnInit {
       queryParams.set('type', 'arr');
     }
     
-    const stopPlaceRef = this.stopPlace?.placeRef.ref ?? null;
-    if (stopPlaceRef) {
-      queryParams.set('stop_id', stopPlaceRef);
+    if (this.searchPlace instanceof PlaceLocation) {
+      queryParams.set('lat', this.searchPlace.geoPosition.latitude.toString());
+      queryParams.set('lon', this.searchPlace.geoPosition.longitude.toString());
+    } else {
+      const stopPlaceRef = this.stopPlace?.placeRef.ref ?? this.queryParams.get('stop_id');
+      if (stopPlaceRef) {
+        queryParams.set('stop_id', stopPlaceRef);
+      }
+    }
+
+    const searchRadius = this.getSearchRadius();
+    if (searchRadius !== null) {
+      queryParams.set('radius', searchRadius.toString());
     }
 
     const searchDate = this.stationBoardService.searchDate;
@@ -334,23 +494,28 @@ export class StationBoardSearchComponent implements OnInit {
       queryParams.append('v', '1');
     }
 
+    if (FLAG_USE_2nd_SHAPE_PROVIDER) {
+      queryParams.set('shapes', 'yes');
+    }
+
     return queryParams;
   }
 
-  private updateURLs() {
+  private updateURLs(replaceUrl = false) {
     const queryParams = this.computeQueryParams();
-    this.updateCurrentURL(this.router, this.route, queryParams);
+    this.updateCurrentURL(this.router, this.route, queryParams, replaceUrl);
 
     this.permalinkRelativeURL = document.location.pathname.replace('/embed', '') + '?' + queryParams.toString();
     this.updateLinkedURLs(queryParams);
   }
 
-  private updateCurrentURL(router: Router, route: ActivatedRoute, urlSearchParams: URLSearchParams) {
+  private updateCurrentURL(router: Router, route: ActivatedRoute, urlSearchParams: URLSearchParams, replaceUrl: boolean) {
     const queryParams = Object.fromEntries(urlSearchParams.entries());
 
     router.navigate([], {
       relativeTo: route,
       queryParams: queryParams,
+      replaceUrl: replaceUrl,
     });
   }
 
@@ -395,18 +560,26 @@ export class StationBoardSearchComponent implements OnInit {
     })();
   }
 
-  private async fetchStopEventsForStopRef(stopPlaceRef: string) {
+  private async fetchStopEvents(place: StationBoardSearchPlace | string) {
     const sdk = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
     
-    const stopEventRequest = this.computeStopEventRequest(stopPlaceRef);
-    
+    const stopEventRequest = this.computeStopEventRequest(place);
+
+    this.stopEventSearchId += 1;
+    const searchId = this.stopEventSearchId;
     this.isSearching = true;
     try {
       const response = await stopEventRequest.fetchResponse(sdk);
+      if (searchId !== this.stopEventSearchId) {
+        return;
+      }
+
       const stopEventResults = this.parseStopEventRequestResponse(response);
       this.parseStopEvents(stopEventResults);
     } catch (err: any) {
-      this.isSearching = false;
+      if (searchId !== this.stopEventSearchId) {
+        return;
+      }
 
       console.error('SDK response error:');
       console.log(err);
@@ -415,10 +588,12 @@ export class StationBoardSearchComponent implements OnInit {
         type: 'error',
         verticalPosition: 'top',
       });
+    } finally {
+      if (searchId === this.stopEventSearchId) {
+        this.isSearching = false;
+        this.currentRequestInfo = stopEventRequest.requestInfo;
+      }
     }
-    this.isSearching = false;
-
-    this.currentRequestInfo = stopEventRequest.requestInfo;
   }
 
   private async fetchStopEventFromMocks() {
@@ -463,11 +638,12 @@ export class StationBoardSearchComponent implements OnInit {
     const mapPlaces = OJPHelpers.parseAnyPlaceContext(OJP_VERSION, response.value.stopEventResponseContext);
     const mapSituations = OJPHelpers.parseAnySituationsContext(this.sanitizer, OJP_VERSION, response.value.stopEventResponseContext, this.languageService.language);
 
+    const results = response.value.stopEventResult ?? [];
     const stopEventResultsSchema: OJP_Types.StopEventResultSchema[] = (() => {
       if (isOJPv2) {
-        return response.value.stopEventResult as OJP_Types.StopEventResultSchema[];
+        return results as OJP_Types.StopEventResultSchema[];
       } else {
-        const stopEventResultsOJPv1 = response.value.stopEventResult as OJP_Types.OJPv1_StopEventResultSchema[];
+        const stopEventResultsOJPv1 = results as OJP_Types.OJPv1_StopEventResultSchema[];
 
         const stopEventResultsOJPv2: OJP_Types.StopEventResultSchema[] = [];
         stopEventResultsOJPv1.forEach(stopEventResultOJPv1 => {
@@ -502,17 +678,61 @@ export class StationBoardSearchComponent implements OnInit {
     return stopEventResults;
   }
 
-  private computeStopEventRequest(stopPlaceRef: string) {
+  private computeStopEventRequest(place: StationBoardSearchPlace | string) {
     const sdk = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
-
     const stopEventDate = this.computeStopBoardDate();
-    const request = sdk.requests.StopEventRequest.initWithPlaceRefAndDate(stopPlaceRef, stopEventDate);
+    let request: OJP.StopEventRequest | OJP.OJPv1_StopEventRequest;
+    if (place instanceof PlaceLocation) {
+      request = OJP.StopEventRequest.Default();
+      request.payload.location.depArrTime = stopEventDate.toISOString();
+    } else {
+      let stopPlaceRef: string;
+      if (typeof place === 'string') {
+        stopPlaceRef = place;
+      } else {
+        stopPlaceRef = place.placeRef.ref;
+      }
+      request = sdk.requests.StopEventRequest.initWithPlaceRefAndDate(stopPlaceRef, stopEventDate);
+    }
     if (request.payload.params) {
       request.payload.params.useRealtimeData = this.useRealTimeDataType;
       if (this.stationBoardType === 'Arrivals') {
         request.payload.params.stopEventType = 'arrival';
       } else {
         request.payload.params.stopEventType = 'departure';
+      }
+    }
+
+    let searchRadius = this.getSearchRadius();
+    if (place instanceof PlaceLocation && searchRadius === null) {
+      searchRadius = DEFAULT_SEARCH_RADIUS;
+    }
+    if (typeof place !== 'string' && searchRadius !== null) {
+      // OJP 2.0 only
+      if (request instanceof OJP.StopEventRequest) {
+        // SER around coords doesnt work with stopPlaceRef - use coords instead
+        request.payload.location.placeRef = {
+          stopPlaceRef: undefined,
+          stopPointRef: undefined,
+          geoPosition: place.geoPosition.asGeoPositionSchema(),
+          name: {
+            text: place.computeName(),
+          }
+        };
+        request.payload.location.individualTransportOption = [{
+          itModeAndModeOfOperation: {
+            personalMode: 'foot',
+            personalModeOfOperation: ['self'],
+          },
+          maxDistance: searchRadius,
+        }];
+
+        const params = request.payload.params ?? null;
+        if (params) {
+          params.numberOfResults = 100;
+        }
+      } else {
+        request.payload.location.individualTransportOptions = [];
       }
     }
 
@@ -534,7 +754,38 @@ export class StationBoardSearchComponent implements OnInit {
     this.stationBoardService.stationBoardDataUpdated.emit(stationBoardData);
   }
 
-  private async lookupStopPlaceRef(stopPlaceRef: string) {
+  private async _loadStopFromURL(stopPlaceRef: string): Promise<void> {
+    const searchAroundStop = !this.isV1 && this.getSearchRadius() !== null;
+    let searchId = this.stopEventSearchId;
+    if (!searchAroundStop) {
+      this.updateCurrentRequestData(stopPlaceRef);
+      const search = this.fetchStopEvents(stopPlaceRef);
+      searchId = this.stopEventSearchId;
+      await search;
+    }
+
+    if (searchId !== this.stopEventSearchId) {
+      return;
+    }
+    let stopPlace: StopPlace | null = null;
+    try {
+      stopPlace = await this.lookupStopPlaceRef(stopPlaceRef);
+    } catch (error) {
+      console.error('Could not load station board stop:', error);
+    }
+    if (searchId !== this.stopEventSearchId) {
+      return;
+    }
+
+    if (stopPlace !== null) {
+      this._setSearchPlace(stopPlace, true);
+    }
+    if (searchAroundStop) {
+      await this.fetchStopEvents(stopPlace ?? stopPlaceRef);
+    }
+  }
+
+  private async lookupStopPlaceRef(stopPlaceRef: string): Promise<StopPlace | null> {
     const ojpSDK = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
     const request = ojpSDK.requests.LocationInformationRequest.initWithPlaceRef(stopPlaceRef, 10);
 
@@ -542,37 +793,45 @@ export class StationBoardSearchComponent implements OnInit {
     if (!response.ok) {
       console.log('ERROR - LIR - initWithPlaceRef');
       console.log(response);
-      return;
+      return null;
     }
 
     const places = OJPHelpers.parseAnyPlaceResult(OJP_VERSION, response);
     if (places.length === 0) {
       console.error('ERROR - cant find stopPlaceRef with ID: ' + stopPlaceRef);
       console.log(response);
-      return;
+      return null;
     }
 
     const stopPlace = StopPlace.initWithPlaceResultSchema(OJP_VERSION, places[0]);
     if (stopPlace === null) {
       console.error('ERROR - cant init StopPlace with ID: ' + stopPlaceRef);
       console.log(response);
-      return;
     }
 
-    this.stopPlace = stopPlace;
-
-    this.mapService.tryToCenterAndZoomToPlace(stopPlace);
-
-    this.updateURLs();
-    this.updateHeaderText();
+    return stopPlace;
   }
 
   private updateHeaderText() {
-    if (this.stopPlace === null) {
+    if (this.searchPlace === null) {
       return;
     }
 
-    this.headerText = this.stationBoardType + ' ' + this.stopPlace.placeRef.name;
+    const stopPlace = this.stopPlace;
+    let placeName = this.searchPlace.computeName();
+    if (stopPlace !== null) {
+      placeName = stopPlace.placeRef.name;
+    }
+    const headerTextParts = [
+      this.stationBoardType,
+      placeName,
+    ];
+
+    if (this.useRadius && this.radius) {
+      headerTextParts.push('+ ' + this.radius.toString() + 'm');
+    }
+
+    this.headerText = headerTextParts.join(' ');
   }
 
   private handleMapClick(feature: GeoJSON.Feature) {
@@ -598,12 +857,10 @@ export class StationBoardSearchComponent implements OnInit {
     }
 
     const stopPlace = StopPlace.initWithCoordsRefAndName(coords[0], coords[1], stopPlaceName, stopPlaceName, stopPlaceRef);
-    this.stopPlace = stopPlace;
-
-    this.resetResultList();
-    this.updateURLs();
+    this._selectSearchPlace(stopPlace, false);
 
     this.searchPanel?.open();
+    void this.searchSelectedPlace();
   }
 
   private resetResultList() {
@@ -649,13 +906,22 @@ export class StationBoardSearchComponent implements OnInit {
 
     this.userTripService.currentAppStage = newAppStage;
 
-    if (this.stopPlace) {
-      const bbox = GeoPositionBBOX.initFromGeoPosition(this.stopPlace.geoPosition, 200, 200);
+    if (this.searchPlace instanceof PlaceLocation) {
+      this._selectSearchPlace(this.searchPlace, false);
+      return;
+    }
+
+    const stopPlace = this.stopPlace;
+    if (stopPlace !== null) {
+      const bbox = GeoPositionBBOX.initFromGeoPosition(stopPlace.geoPosition, 200, 200);
       const bboxData = bbox.asFeatureBBOX();
 
       const ojpSDK = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
       const request = ojpSDK.requests.LocationInformationRequest.initWithBBOX(bboxData, ['stop'], 300);
       const response = await request.fetchResponse(ojpSDK);
+      if (this.stopPlace !== stopPlace || this.userTripService.currentAppStage !== newAppStage) {
+        return;
+      }
 
       if (response.ok) {
         const placeResults = OJPHelpers.parseAnyPlaceResult(OJP_VERSION, response);
@@ -669,7 +935,7 @@ export class StationBoardSearchComponent implements OnInit {
           return;
         }
       }
-    } else {
+    } else if (this.searchPlace === null) {
       this.updateExamplePlaces();
     }
 
@@ -679,6 +945,7 @@ export class StationBoardSearchComponent implements OnInit {
   public async loadCustomXMLPopover() {
     const dialogRef = this.customXmlPopover.open(CustomStopEventXMLPopoverComponent, {
       position: { top: '20px' },
+      width: '50vw',
     });
     dialogRef.afterOpened().subscribe(() => {
       this.notificationToast.dismiss();
@@ -686,12 +953,8 @@ export class StationBoardSearchComponent implements OnInit {
       const popover = dialogRef.componentInstance as CustomStopEventXMLPopoverComponent;
 
       const requestXML: string = (() => {
-        if (this.currentRequestInfo?.requestXML) {
-          return this.currentRequestInfo.requestXML;
-        }
-
-        const stopPlaceRefZH = '8503000';
-        const stopEventRequest = this.computeStopEventRequest(stopPlaceRefZH);
+        const searchPlace = this.searchPlace ?? '8503000';
+        const stopEventRequest = this.computeStopEventRequest(searchPlace);
 
         const isOJPv2 = OJP_VERSION === '2.0';
         const xmlConfig = isOJPv2 ? OJP.DefaultXML_Config : OJP.XML_BuilderConfigOJPv1;
@@ -748,8 +1011,8 @@ export class StationBoardSearchComponent implements OnInit {
     this.parseStopEvents(stopEventResults);
   }
 
-  private updateCurrentRequestData(stopRef: string): void {
-    const request = this.computeStopEventRequest(stopRef);
+  private updateCurrentRequestData(place: StationBoardSearchPlace | string): void {
+    const request = this.computeStopEventRequest(place);
     this.currentRequestInfo = request.requestInfo;
   }
 
@@ -820,14 +1083,7 @@ export class StationBoardSearchComponent implements OnInit {
   }
 
   public async onExamplePlaceSelected(stopPlace: StopPlace, event: MouseEvent) {
-    this.stopPlace = stopPlace;
-
-    this.mapService.tryToCenterAndZoomToPlace(stopPlace);
-
-    this.updateURLs();
-    this.updateHeaderText();
-
-    const stopId = stopPlace.placeRef.ref;
-    await this.fetchStopEventsForStopRef(stopId);
+    this._selectSearchPlace(stopPlace, true);
+    await this.fetchStopEvents(stopPlace);
   }
 }

@@ -282,6 +282,7 @@ export class SearchFormComponent implements OnInit {
   public async onChangeStageAPI(ev: SbbRadioChange) {
     const newAppStage = ev.value as APP_STAGE;
     this.userTripService.updateAppStage(newAppStage);
+    this.userTripService.updateCurrentURL(this.router, this.route);
     this.notificationToast.dismiss();
 
     try {

@@ -4,6 +4,14 @@ OJP-Demo URL: https://opentdatach.github.io/ojp-demo-app/
 
 ----
 
+30.November 2026
+- Update StationBoard - [PR #435](https://github.com/openTdataCH/ojp-demo-app-src/pull/435)
+  - search the Station Board by stop or map point with an adjustable radius - [Station Board: allow to search departures for coords input
+#408](https://github.com/openTdataCH/ojp-demo-app-src/issues/408)
+  - show detailed routes with the current stop projected onto the line.
+  - add transport icons and expandable stop lists
+  - keep search settings in links and preserve shapes=yes across tabs and backend switches
+
 27.November 2026
 - Update XML Formatter - [PR #434](https://github.com/openTdataCH/ojp-demo-app-src/pull/434)
   - removes deprecated `XSLTProcessor` and start using [https://github.com/chrisbottin/xml-formatter](xml-formatter) for XML formatting
