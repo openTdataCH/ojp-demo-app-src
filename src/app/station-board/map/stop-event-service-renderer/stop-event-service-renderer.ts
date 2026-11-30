@@ -105,24 +105,15 @@ export class StopEventServiceRenderer {
             return geoPositions;
         })();
 
-        const detailedRouteCoords: OJP.GeoPosition[] = (() => {
-            if (tripResult.trackSectionsGeoPositions.length === 0) {
-                return [];
-            }
-
-            if (tripResult.trackSectionsGeoPositions.length > 1) {
-                console.error('WARNING - MultLineString not yet implemented, using first');
-            }
-
-            return tripResult.trackSectionsGeoPositions[0];
-        })();
-
-        this.drawStopPositions([], nextStopPositions, null, detailedRouteCoords);
+        this.drawStopPositions([], nextStopPositions, null, tripResult.trackSectionsGeoPositions);
     }
     
-    private drawStopPositions(prevStopPositions: OJP.GeoPosition[], nextStopPositions: OJP.GeoPosition[], currentGeoPosition: OJP.GeoPosition | null, detailedRouteCoords: OJP.GeoPosition[]) {
+    private drawStopPositions(prevStopPositions: OJP.GeoPosition[], nextStopPositions: OJP.GeoPosition[], currentGeoPosition: OJP.GeoPosition | null, detailedRouteSections: OJP.GeoPosition[][]) {
         this.geojsonFeatures = [];
-        const hasDetailedRoute = detailedRouteCoords.length > 0;
+        const trackSections = detailedRouteSections.filter(section => {
+            return section.length >= 2;
+        });
+        const hasDetailedRoute = trackSections.length > 0;
 
         const lineFeaturePoints: Record<LinePointType, GeoJSON.Position[]> = {
             prev: [],
@@ -132,12 +123,6 @@ export class StopEventServiceRenderer {
             prev: [],
             next: [],
         };
-
-        if (hasDetailedRoute) {
-            detailedRouteCoords.forEach(geoPosition => {
-                lineFeaturePoints.next.push(geoPosition.asLngLat());
-            });
-        }
 
         const linePointTypes: LinePointType[] = ['prev', 'next'];
         linePointTypes.forEach(linePointType => {
@@ -202,22 +187,35 @@ export class StopEventServiceRenderer {
 
         
         linePointTypes.forEach(segmentType => {
-            const points = lineFeaturePoints[segmentType];
-            if (points.length < 2) {
+            let lineSections: GeoJSON.Position[][] = [];
+            if (segmentType === 'next' && hasDetailedRoute) {
+                lineSections = trackSections.map(section => {
+                    return section.map(geoPosition => geoPosition.asLngLat());
+                });
+            } else {
+                const points = lineFeaturePoints[segmentType];
+                if (points.length >= 2) {
+                    lineSections.push(points);
+                }
+            }
+
+            if (lineSections.length === 0) {
                 return;
             }
 
-            const lineFeature: GeoJSON.Feature<GeoJSON.LineString> = {
-                type: 'Feature',
-                properties: {
-                    'line-type': segmentType,
-                },
-                geometry: {
-                    type: 'LineString',
-                    coordinates: points
-                }
+            for (const coordinates of lineSections) {
+                const lineFeature: GeoJSON.Feature<GeoJSON.LineString> = {
+                    type: 'Feature',
+                    properties: {
+                        'line-type': segmentType,
+                    },
+                    geometry: {
+                        type: 'LineString',
+                        coordinates: coordinates,
+                    },
+                };
+                this.geojsonFeatures.push(lineFeature);
             }
-            this.geojsonFeatures.push(lineFeature);
 
             this.geojsonFeatures = this.geojsonFeatures.concat(pointFeatures[segmentType]);
         });
