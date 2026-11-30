@@ -132,7 +132,10 @@ export class TripInfoMapComponent implements OnInit {
     this.mapService.addRasterLayers(map);
 
     this.journeyServiceRenderer = new JourneyServiceRenderer(map);
-    this.externalJourneyServiceRenderer = new JourneyServiceRenderer(map, 'external-trip-info-data', '#E87500');
+    this.externalJourneyServiceRenderer = new JourneyServiceRenderer(map, {
+      sourceID: 'external-trip-info-data',
+      routeColor: '#E87500',
+    });
     this.updateLinkProjectionVisibility();
   }
 

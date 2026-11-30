@@ -125,7 +125,11 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
 
     this.mapService.addRasterLayers(map);
 
-    this.stopEventServiceRenderer = new StopEventServiceRenderer(map);
+    this.stopEventServiceRenderer = new StopEventServiceRenderer(map, {
+      lineColor: '#0F766E',
+      previousLineOpacity: 0.6,
+      lineCasing: { color: '#FFFFFF', width: 6 },
+    });
     this.addRadiusLayers(map);
     const searchPlaceUpdated = this.stationBoardService.searchPlaceUpdated.subscribe(searchPlace => {
       this.ngZone.runOutsideAngular(() => {
@@ -407,7 +411,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
         return section.length >= 2;
       });
       if (hasTrackProjection) {
-        renderer.drawTripInfoResult(tripInfoResult);
+        renderer.drawTripInfoResult(tripInfoResult, stopEvent);
       }
     } catch (error) {
       console.error('Could not load the station board journey geometry:', error);
