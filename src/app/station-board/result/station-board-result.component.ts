@@ -44,8 +44,8 @@ interface StationBoardModel {
   
   stopPlatform: string | null
   stopPlatformActual: string | null
-  stopCalls: StopPointCall[]
-  expandedStops: LegStopPointData[] | null
+  stopCount: number
+  expandedStops: { previous: LegStopPointData[] | null; onward: LegStopPointData[] | null } | null
 
   situations: SituationContent[]
 
@@ -244,11 +244,6 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
     const service = stopEvent.service;
     const serviceIconFilename = OJPHelpers.computeIconFilenameForService(service);
 
-    let stopCalls = stopEvent.nextCalls;
-    if (this.stationBoardType === 'Arrivals') {
-      stopCalls = stopEvent.prevCalls;
-    }
-
     const model = <StationBoardModel>{
       stopEvent: stopEvent,
       serviceLineNumber: stopEvent.service.publishedServiceName.text ?? 'n/a',
@@ -266,7 +261,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
       },
       stopPlatform: stopEvent.thisCall.platform.timetable,
       stopPlatformActual: stopPlatformActual,
-      stopCalls: stopCalls,
+      stopCount: stopEvent.prevCalls.length + stopEvent.nextCalls.length,
       expandedStops: null,
       
       situations: stopEvent.situationsContent,
@@ -286,7 +281,20 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
       return;
     }
 
-    stopEntry.expandedStops = stopEntry.stopCalls.map(stopCall => {
+    stopEntry.expandedStops = {
+      previous: this._computeStopPointsData(stopEntry.stopEvent.prevCalls),
+      onward: this._computeStopPointsData(stopEntry.stopEvent.nextCalls),
+    };
+
+    this._selectClickedEntry(idx);
+  }
+
+  private _computeStopPointsData(stopCalls: StopPointCall[]): LegStopPointData[] | null {
+    if (stopCalls.length === 0) {
+      return null;
+    }
+
+    const stopPointsData = stopCalls.map(stopCall => {
       const stopPointData = <LegStopPointData>{
         locationText: stopCall.place?.computeName() ?? stopCall.stopPointName,
       };
@@ -296,7 +304,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
       return stopPointData;
     });
 
-    this._selectClickedEntry(idx);
+    return stopPointsData;
   }
 
   public zoomToStop(stopPoint: LegStopPointData): void {

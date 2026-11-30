@@ -4,6 +4,18 @@
     [ngClass]="{'item-selected' : idx === this.selectedIDx}"
     [attr.data-index]="idx">
     <div class="card-body">
+      <div *ngIf="stopEntry.stopCount > 0"
+        class="pb-2"
+        [id]="'station-board-previous-stops-' + idx"
+        [hidden]="!stopEntry.expandedStops?.previous"
+        stopClickPropagation>
+        <service-stops *ngIf="stopEntry.expandedStops?.previous as stopPointsData"
+          [stopPointsData]="stopPointsData"
+          [compact]="true"
+          (locationSelected)="zoomToStop($event)">
+        </service-stops>
+      </div>
+
       <div class="d-flex dep-content align-items-center">
         <div class="service-line-number-wrapper">
           <img class="leg-icon" [src]="stopEntry.serviceIconPath" alt="" />
@@ -14,14 +26,14 @@
           <div class="trip-heading">{{ stopEntry.tripHeading }}</div>
           <div class="d-flex flex-wrap gap-2">
             <button class="btn btn-primary btn-sm" (click)="loadTripInfoResultPopover(stopEntry.journeyRef)">{{ stopEntry.serviceInfo }}</button>
-            <button *ngIf="stopEntry.stopCalls.length > 0"
+            <button *ngIf="stopEntry.stopCount > 0"
               type="button"
               class="btn btn-primary btn-sm"
               stopClickPropagation
               (click)="toggleStops(idx)"
               [attr.aria-expanded]="stopEntry.expandedStops !== null"
-              [attr.aria-controls]="'station-board-stops-' + idx">
-              {{ stopEntry.stopCalls.length }} {{ stopEntry.stopCalls.length === 1 ? 'stop' : 'stops' }}
+              [attr.aria-controls]="'station-board-previous-stops-' + idx + ' station-board-onward-stops-' + idx">
+              {{ stopEntry.stopCount }} {{ stopEntry.stopCount === 1 ? 'stop' : 'stops' }}
               <i class="bi" [class.bi-chevron-down]="stopEntry.expandedStops === null" [class.bi-chevron-up]="stopEntry.expandedStops !== null" aria-hidden="true"></i>
             </button>
           </div>
@@ -64,12 +76,12 @@
         </div>
       </div>
 
-      <div *ngIf="stopEntry.stopCalls.length > 0"
+      <div *ngIf="stopEntry.stopCount > 0"
         class="pt-2"
-        [id]="'station-board-stops-' + idx"
-        [hidden]="stopEntry.expandedStops === null"
+        [id]="'station-board-onward-stops-' + idx"
+        [hidden]="!stopEntry.expandedStops?.onward"
         stopClickPropagation>
-        <service-stops *ngIf="stopEntry.expandedStops as stopPointsData"
+        <service-stops *ngIf="stopEntry.expandedStops?.onward as stopPointsData"
           [stopPointsData]="stopPointsData"
           [compact]="true"
           (locationSelected)="zoomToStop($event)">
