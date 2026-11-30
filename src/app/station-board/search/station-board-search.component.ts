@@ -207,8 +207,18 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
       void this.searchButtonClicked();
     });
     this.mapSubscriptions.add(radiusDragEnded);
+
+    const markerDropped = this.stationBoardService.searchMarkerDropped.subscribe(searchPlace => {
+      this._selectSearchPlace(searchPlace, false);
+      void this.searchButtonClicked();
+    });
+    this.mapSubscriptions.add(markerDropped);
+
+    const stationOnMapClicked = this.stationBoardService.stationOnMapClicked.subscribe(feature => {
       this.handleMapClick(feature);
     });
+    this.mapSubscriptions.add(stationOnMapClicked);
+
     const userStopID = this.queryParams.get('stop_id');
     if (this.isCoordinateSearch) {
       await this.searchButtonClicked();
