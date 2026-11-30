@@ -860,6 +860,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     this._selectSearchPlace(stopPlace, false);
 
     this.searchPanel?.open();
+    void this.searchSelectedPlace();
   }
 
   private resetResultList() {
