@@ -28,7 +28,13 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
   
   private searchMarker: mapgl.Marker | null;
   private searchMarkerDragId = 0;
+  
   private mapSubscriptions = new Subscription();
+  private entrySelectionId = 0;
+  
+  private radiusHandle: mapgl.Marker | null = null;
+  private radiusHandleBearing: number = Math.PI / 2;
+  private isRadiusHandleDragging: boolean = false;
 
   constructor(
     private userTripService: UserTripService,
@@ -44,14 +50,17 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.mapSubscriptions.unsubscribe();
+    this.entrySelectionId += 1;
     this.searchMarkerDragId += 1;
     this.ngZone.runOutsideAngular(() => {
       this.searchMarker?.remove();
+      this.radiusHandle?.remove();
       this.map?.remove();
     });
     this.map = null;
     this.mapLoadingPromise = null;
     this.searchMarker = null;
+    this.radiusHandle = null;
   }
 
   ngOnInit(): void {
@@ -97,6 +106,23 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     this.mapService.addRasterLayers(map);
 
     this.stopEventServiceRenderer = new StopEventServiceRenderer(map);
+    this.addRadiusLayers(map);
+    const searchPlaceUpdated = this.stationBoardService.searchPlaceUpdated.subscribe(searchPlace => {
+      this.ngZone.runOutsideAngular(() => {
+        this.updateSearchMarker(map, searchPlace);
+      });
+    });
+    this.mapSubscriptions.add(searchPlaceUpdated);
+
+    const radiusCircleUpdated = combineLatest([
+      this.stationBoardService.searchPlaceUpdated,
+      this.stationBoardService.searchRadiusUpdated,
+    ]).subscribe(([searchPlace, radius]) => {
+      this.ngZone.runOutsideAngular(() => {
+        this.updateRadiusCircle(map, searchPlace, radius);
+      });
+    });
+    this.mapSubscriptions.add(radiusCircleUpdated);
 
   private addRadiusLayers(map: mapgl.Map): void {
     map.addSource('station-board-radius', {
