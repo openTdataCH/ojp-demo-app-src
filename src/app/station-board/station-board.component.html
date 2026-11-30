@@ -17,8 +17,8 @@
           <station-board-search></station-board-search>
         </div>
 
-        <div class="flex-grow-1 overflow-x-hidden overflow-y-scroll">
-          <station-board-result></station-board-result>
+        <div #resultsScrollContainer class="flex-grow-1 overflow-x-hidden overflow-y-scroll">
+          <station-board-result [scrollContainer]="resultsScrollContainer"></station-board-result>
         </div>
       </div>
 

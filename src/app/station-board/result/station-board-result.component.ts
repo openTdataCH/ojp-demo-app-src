@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { SbbDialog } from '@sbb-esta/angular/dialog';
 import { Subscription } from 'rxjs';
@@ -60,7 +60,8 @@ interface StationBoardModel {
   templateUrl: './station-board-result.component.html',
 })
 export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('stationBoardWrapper') stationBoardWrapperRef: ElementRef | undefined;
+  @ViewChild('stationBoardWrapper') stationBoardWrapperRef: ElementRef<HTMLDivElement> | undefined;
+  @Input() scrollContainer: HTMLElement | null = null;
   public stopEventsData: StationBoardModel[];
   public selectedIDx: number | null;
   public stationBoardType: StationBoardType;
@@ -96,7 +97,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
   }
 
   ngAfterViewInit(): void {
-    (this.stationBoardWrapperRef?.nativeElement as HTMLDivElement).addEventListener('click', ev => {
+    this.stationBoardWrapperRef?.nativeElement.addEventListener('click', ev => {
       const itemEl = ev.target as HTMLElement;
       if (itemEl === null) { return; }
       const newIDxS = itemEl.closest('.card-item')?.getAttribute('data-index') ?? null;
@@ -281,12 +282,40 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
       return;
     }
 
-    stopEntry.expandedStops = {
+    const expandedStops = {
       previous: this._computeStopPointsData(stopEntry.stopEvent.prevCalls),
       onward: this._computeStopPointsData(stopEntry.stopEvent.nextCalls),
     };
+    stopEntry.expandedStops = expandedStops;
 
     this._selectClickedEntry(idx);
+
+    if (expandedStops.previous !== null) {
+      window.requestAnimationFrame(() => {
+        if (this.stopEventsData[idx] === stopEntry && stopEntry.expandedStops === expandedStops) {
+          this._scrollToPreviousStop(idx);
+        }
+      });
+    }
+  }
+
+  private _scrollToPreviousStop(idx: number): void {
+    const previousStop = this.stationBoardWrapperRef?.nativeElement.querySelector(
+      '#station-board-previous-stops-' + idx + ' tbody tr:last-child',
+    );
+    if (!previousStop?.isConnected) {
+      return;
+    }
+
+    if (this.scrollContainer === null) {
+      previousStop.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' });
+      return;
+    }
+
+    const stopTop = previousStop.getBoundingClientRect().top;
+    const containerTop = this.scrollContainer.getBoundingClientRect().top;
+    const scrollTop = this.scrollContainer.scrollTop + stopTop - containerTop;
+    this.scrollContainer.scrollTo({ top: scrollTop, behavior: 'smooth' });
   }
 
   private _computeStopPointsData(stopCalls: StopPointCall[]): LegStopPointData[] | null {
