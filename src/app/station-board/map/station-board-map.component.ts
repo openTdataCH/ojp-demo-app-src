@@ -25,6 +25,9 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
   public mapLoadingPromise: Promise<mapgl.Map> | null;
   private map: mapgl.Map | null = null;
   private stopEventServiceRenderer: StopEventServiceRenderer | null
+  
+  private searchMarker: mapgl.Marker | null;
+  private searchMarkerDragId = 0;
   private mapSubscriptions = new Subscription();
 
   constructor(
@@ -41,11 +44,14 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.mapSubscriptions.unsubscribe();
+    this.searchMarkerDragId += 1;
     this.ngZone.runOutsideAngular(() => {
+      this.searchMarker?.remove();
       this.map?.remove();
     });
     this.map = null;
     this.mapLoadingPromise = null;
+    this.searchMarker = null;
   }
 
   ngOnInit(): void {
@@ -242,7 +248,53 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     });
   }
 
-  private updateMapForEntry(stopEvent: StopEventResult | null) {
+  private updateSearchMarker(map: mapgl.Map, searchPlace: StationBoardSearchPlace | null): void {
+    this.searchMarkerDragId += 1;
+    if (searchPlace === null) {
+      this.searchMarker?.remove();
+      this.searchMarker = null;
+      return;
+    }
+
+    const lngLat = searchPlace.geoPosition.asLngLat();
+    if (this.searchMarker !== null) {
+      this.searchMarker.setLngLat(lngLat);
+      return;
+    }
+
+    const markerElement = document.createElement('div');
+    markerElement.className = 'marker-journey-endpoint marker-journey-endpoint-Via';
+    markerElement.style.cursor = 'grab';
+
+    const marker = new mapgl.Marker({
+      element: markerElement,
+      anchor: 'bottom',
+      draggable: true,
+    });
+    marker.on('dragstart', () => {
+      this.searchMarkerDragId += 1;
+    });
+    marker.on('dragend', () => {
+      void this.handleSearchMarkerDrop(map, marker);
+    });
+
+    marker.setLngLat(lngLat);
+    marker.addTo(map);
+    this.searchMarker = marker;
+  }
+
+  private async handleSearchMarkerDrop(map: mapgl.Map, marker: mapgl.Marker): Promise<void> {
+    const dragId = this.searchMarkerDragId;
+    const lngLat = marker.getLngLat().wrap();
+    let nearbyStop: StopPlace | undefined;
+    try {
+    } catch (error) {
+      console.error('Could not find a stop near the station marker:', error);
+    }
+
+    if (dragId !== this.searchMarkerDragId) {
+      return;
+    }
     if (stopEvent === null) {
       this.stopEventServiceRenderer?.resetStopEventLayers();
     } else {
