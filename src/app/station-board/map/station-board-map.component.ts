@@ -7,12 +7,14 @@ import mapgl from 'maplibre-gl'
 
 import { MapService } from '../../shared/services/map.service';
 import { UserTripService } from '../../shared/services/user-trip.service';
-import { StationBoardService } from '../station-board.service';
+import { StationBoardSearchPlace, StationBoardService } from '../station-board.service';
 
 import { StopEventServiceRenderer } from './stop-event-service-renderer/stop-event-service-renderer';
 import { MapHelpers } from '../../map/helpers/map.helpers';
 import { LanguageService } from '../../shared/services/language.service';
 import { StopEventResult } from '../../shared/models/stop-event-result';
+import { PlaceLocation } from '../../shared/models/place/location';
+import { StopPlace } from '../../shared/models/place/stop-place';
 
 @Component({
   selector: 'station-board-map',
