@@ -34,6 +34,8 @@ import { AnyPlace, PlaceBuilder } from '../../shared/models/place/place-builder'
 import { GeoPositionBBOX } from '../../shared/models/geo/geoposition-bbox';
 import { DataHelpers } from '../../helpers/data-helpers';
 
+const DEFAULT_SEARCH_RADIUS = 100;
+
 @Component({
   selector: 'station-board-search',
   templateUrl: './station-board-search.component.html',
@@ -45,6 +47,9 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   public stationBoardType: StationBoardType;
 
   public searchPlace: StationBoardSearchPlace | null;
+  
+  public useRadius: boolean = false;
+  public radius: number | null = DEFAULT_SEARCH_RADIUS;
   private stopEventSearchId = 0;
   
   public searchTime: string;
@@ -116,9 +121,20 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
     this.stationBoardType = this.computeStationBoardType();
 
-    this.stopPlace = null;
+    const queryRadius = Number(this.queryParams.get('radius'));
+    if (Number.isFinite(queryRadius)) {
+      if (queryRadius > 0) {
+        this.useRadius = true;
+        this.radius = queryRadius;
+      }
+    }
+
     this.searchPlace = this._readCoordinateSearchPlace();
+    if (this.isCoordinateSearch) {
+      this.useRadius = true;
+    }
     this.stationBoardService.searchPlaceUpdated.next(this.searchPlace);
+    this.stationBoardService.searchRadiusUpdated.next(this.getSearchRadius());
 
     this.stationBoardService.searchDate = this.computeSearchDateTime();
     this.searchTime = OJP.DateHelpers.formatTimeHHMM(this.stationBoardService.searchDate);
@@ -159,17 +175,36 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    const userStopID = this.queryParams.get('stop_id');
-    if (userStopID) {
-      this.updateCurrentRequestData(userStopID);
+    const radiusUpdated = this.stationBoardService.searchRadiusUpdated.subscribe(radius => {
+      if (radius === null) {
+        return;
+      }
 
-      await this.fetchStopEventsForStopRef(userStopID);
-      this.lookupStopPlaceRef(userStopID);
-    } else {
-      await this.updateExamplePlaces();
-    }
+      if (radius === this.radius) {
+        return;
+      }
 
-    this.stationBoardService.stationOnMapClicked.subscribe(feature => {
+      this.radius = radius;
+    });
+    this.mapSubscriptions.add(radiusUpdated);
+
+    const radiusDragEnded = this.stationBoardService.searchRadiusDragEnded.pipe(
+      map(() => {
+        const search = {
+          searchId: this.stopEventSearchId,
+          radius: this.getSearchRadius(),
+        };
+        return search;
+      }),
+      debounceTime(300),
+    ).subscribe(({ searchId, radius }) => {
+      if (searchId !== this.stopEventSearchId || radius === null || radius !== this.getSearchRadius()) {
+        return;
+      }
+
+      void this.searchButtonClicked();
+    });
+    this.mapSubscriptions.add(radiusDragEnded);
       this.handleMapClick(feature);
     });
     const userStopID = this.queryParams.get('stop_id');
@@ -266,6 +301,29 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     this.updateHeaderText();
   }
 
+  public onRadiusChanged(): void {
+    this.stationBoardService.searchRadiusUpdated.next(this.getSearchRadius());
+  }
+
+  private getSearchRadius(): number | null {
+    if (!this.useRadius) {
+      return null;
+    }
+
+    const radius = this.radius;
+    if (radius === null) {
+      return null;
+    }
+    if (!Number.isFinite(radius)) {
+      return null;
+    }
+    if (radius <= 0) {
+      return null;
+    }
+
+    return radius;
+  }
+
   public isSearchButtonDisabled(): boolean {
     if (this.isSearching) {
       return true;
@@ -273,6 +331,12 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
     if (this.searchPlace === null) {
       return true;
+    }
+
+    if (this.useRadius) {
+      if (this.getSearchRadius() === null) {
+        return true;
+      }
     }
 
     return false;
@@ -285,6 +349,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     if (searchPlace === null) {
       return;
     }
+    if (this.useRadius && this.getSearchRadius() === null) {
       return;
     }
 
@@ -371,6 +436,10 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
         queryParams.set('stop_id', stopPlaceRef);
       }
     }
+
+    const searchRadius = this.getSearchRadius();
+    if (searchRadius !== null) {
+      queryParams.set('radius', searchRadius.toString());
     }
 
     const searchDate = this.stationBoardService.searchDate;
@@ -610,6 +679,39 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
       }
     }
 
+    let searchRadius = this.getSearchRadius();
+    if (place instanceof PlaceLocation && searchRadius === null) {
+      searchRadius = DEFAULT_SEARCH_RADIUS;
+    }
+    if (typeof place !== 'string' && searchRadius !== null) {
+      // OJP 2.0 only
+      if (request instanceof OJP.StopEventRequest) {
+        // SER around coords doesnt work with stopPlaceRef - use coords instead
+        request.payload.location.placeRef = {
+          stopPlaceRef: undefined,
+          stopPointRef: undefined,
+          geoPosition: place.geoPosition.asGeoPositionSchema(),
+          name: {
+            text: place.computeName(),
+          }
+        };
+        request.payload.location.individualTransportOption = [{
+          itModeAndModeOfOperation: {
+            personalMode: 'foot',
+            personalModeOfOperation: ['self'],
+          },
+          maxDistance: searchRadius,
+        }];
+
+        const params = request.payload.params ?? null;
+        if (params) {
+          params.numberOfResults = 100;
+        }
+      } else {
+        request.payload.location.individualTransportOptions = [];
+      }
+    }
+
     return request;
   }
 
@@ -629,6 +731,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   private async _loadStopFromURL(stopPlaceRef: string): Promise<void> {
+    const searchAroundStop = !this.isV1 && this.getSearchRadius() !== null;
     let searchId = this.stopEventSearchId;
     if (!searchAroundStop) {
       this.updateCurrentRequestData(stopPlaceRef);
@@ -652,6 +755,9 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
     if (stopPlace !== null) {
       this._setSearchPlace(stopPlace, true);
+    }
+    if (searchAroundStop) {
+      await this.fetchStopEvents(stopPlace ?? stopPlaceRef);
     }
   }
 

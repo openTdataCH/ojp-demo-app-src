@@ -30,6 +30,21 @@
           </div>
         </ng-container>
 
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <sbb-checkbox [(ngModel)]="this.useRadius" (ngModelChange)="onRadiusChanged()" [disabled]="this.isCoordinateSearch">Search around</sbb-checkbox>
+          <input
+            sbbInput
+            type="number"
+            style="width: 100px;"
+            min="0"
+            step="any"
+            aria-label="Radius in metres"
+            [(ngModel)]="this.radius"
+            (ngModelChange)="onRadiusChanged()"
+            [disabled]="!this.useRadius" />
+          <span>m</span>
+        </div>
+
         <div class="mb-3 d-flex" *ngIf="!this.isEmbed">
           <div>
             <sbb-radio-group class="sbb-radio-group-horizontal" [(ngModel)]="this.stationBoardType" (change)="onTypeChanged()">
