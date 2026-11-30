@@ -446,7 +446,7 @@ export class OJPHelpers {
     const newQueryParams = new URLSearchParams();
 
     const queryParams = new URLSearchParams(document.location.search);
-    const qsKeys = ['v', 'stage'];
+    const qsKeys = ['v', 'stage', 'shapes'];
     qsKeys.forEach(key => {
       const paramValue = queryParams.get(key);
       if (paramValue !== null) {
