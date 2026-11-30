@@ -1,4 +1,5 @@
 import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { combineLatest, Subscription } from 'rxjs';
 
 import { SbbDialog } from '@sbb-esta/angular/dialog';
@@ -6,14 +7,17 @@ import { SbbDialog } from '@sbb-esta/angular/dialog';
 import * as GeoJSON from 'geojson';
 import mapgl from 'maplibre-gl'
 
+import { FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION } from '../../config/constants';
 import { MapService } from '../../shared/services/map.service';
 import { UserTripService } from '../../shared/services/user-trip.service';
 import { StationBoardSearchPlace, StationBoardService } from '../station-board.service';
+import { TripInfoService } from '../../trip-info/trip-info.service';
 
 import { StopEventServiceRenderer } from './stop-event-service-renderer/stop-event-service-renderer';
 import { MapHelpers } from '../../map/helpers/map.helpers';
 import { LanguageService } from '../../shared/services/language.service';
 import { StopEventResult } from '../../shared/models/stop-event-result';
+import { TripInfoResult } from '../../shared/models/trip-info-result';
 import { PlaceLocation } from '../../shared/models/place/location';
 import { StopPlace } from '../../shared/models/place/stop-place';
 
@@ -42,8 +46,10 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     private mapService: MapService,
     private debugXmlPopover: SbbDialog,
     private stationBoardService: StationBoardService,
-    private languageService: LanguageService
+    private tripInfoService: TripInfoService,
+    private languageService: LanguageService,
     private ngZone: NgZone,
+    private sanitizer: DomSanitizer,
   ) {
     this.mapLoadingPromise = null;
     this.stopEventServiceRenderer = null;
@@ -78,6 +84,17 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       });
     });
     this.mapSubscriptions.add(mapCenterAndZoomRequested);
+
+    const entrySelected = this.stationBoardService.stationBoardEntrySelected.subscribe(stopEvent => {
+      this.entrySelectionId += 1;
+      const selectionId = this.entrySelectionId;
+      this.mapLoadingPromise?.then(() => {
+        this.ngZone.runOutsideAngular(() => {
+          void this.updateMapForEntry(stopEvent, selectionId);
+        });
+      });
+    });
+    this.mapSubscriptions.add(entrySelected);
   }
   
   private initMap() {
@@ -323,10 +340,53 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     if (dragId !== this.searchMarkerDragId) {
       return;
     }
+
+  }
+
+  private async updateMapForEntry(stopEvent: StopEventResult | null, selectionId: number): Promise<void> {
+    const renderer = this.stopEventServiceRenderer;
+    if (renderer === null || selectionId !== this.entrySelectionId) {
+      return;
+    }
+
     if (stopEvent === null) {
-      this.stopEventServiceRenderer?.resetStopEventLayers();
-    } else {
-      this.stopEventServiceRenderer?.drawStopEvent(stopEvent);
+      renderer.resetStopEventLayers();
+      return;
+    }
+
+    renderer.drawStopEvent(stopEvent);
+
+    const journeyRef = stopEvent.service.journeyRef;
+    if (!journeyRef?.trim()) {
+      return;
+    }
+
+    try {
+      const language = this.languageService.language;
+      const sdk = this.userTripService.createOJP_SDK_Instance(language);
+      const request = this.tripInfoService.buildRequest(sdk, journeyRef, this.stationBoardService.searchDate, {
+        useExternalCoordinates: FLAG_USE_2nd_SHAPE_PROVIDER,
+        operatingDayRef: stopEvent.service.operatingDayRef,
+      });
+
+      const response = await request.fetchResponse(sdk);
+      if (selectionId !== this.entrySelectionId) {
+        return;
+      }
+
+      const tripInfoResult = TripInfoResult.initWithTripInfoResponse(this.sanitizer, OJP_VERSION, response, language);
+      if (tripInfoResult === null) {
+        return;
+      }
+
+      const hasTrackProjection = tripInfoResult.trackSectionsGeoPositions.some(section => {
+        return section.length >= 2;
+      });
+      if (hasTrackProjection) {
+        renderer.drawTripInfoResult(tripInfoResult);
+      }
+    } catch (error) {
+      console.error('Could not load the station board journey geometry:', error);
     }
   }
 
