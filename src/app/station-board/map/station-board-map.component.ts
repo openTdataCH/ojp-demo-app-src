@@ -67,6 +67,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     });
     this.map = null;
     this.mapLoadingPromise = null;
+    this.stopEventServiceRenderer = null;
     this.searchMarker = null;
     this.radiusHandle = null;
   }
@@ -142,6 +143,12 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       });
     });
     this.mapSubscriptions.add(radiusCircleUpdated);
+
+    const initialPlace = this.stationBoardService.searchPlaceUpdated.value;
+    if (initialPlace instanceof PlaceLocation) {
+      this.mapService.tryToCenterAndZoomToPlace(initialPlace);
+    }
+  }
 
   private addRadiusLayers(map: mapgl.Map): void {
     map.addSource('station-board-radius', {
@@ -333,6 +340,11 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     const lngLat = marker.getLngLat().wrap();
     let nearbyStop: StopPlace | undefined;
     try {
+      const sdk = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
+      const nearbyPlaces = await this.mapService.findNearbyPlaces(map, lngLat, sdk);
+      nearbyStop = nearbyPlaces.find((place): place is StopPlace => {
+        return place instanceof StopPlace;
+      });
     } catch (error) {
       console.error('Could not find a stop near the station marker:', error);
     }
@@ -341,6 +353,18 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (nearbyStop === undefined && OJP_VERSION === '1.0') {
+      const selectedPlace = this.stationBoardService.searchPlaceUpdated.value;
+      if (selectedPlace !== null) {
+        marker.setLngLat(selectedPlace.geoPosition.asLngLat());
+      }
+      return;
+    }
+
+    const searchPlace = nearbyStop ?? new PlaceLocation(lngLat.lng, lngLat.lat);
+    this.ngZone.run(() => {
+      this.stationBoardService.searchMarkerDropped.emit(searchPlace);
+    });
   }
 
   private async updateMapForEntry(stopEvent: StopEventResult | null, selectionId: number): Promise<void> {
