@@ -8,15 +8,15 @@
           <div class="flex-grow-1 mb-0">
             <journey-point-input
               [appStage]="this.userTripService.currentAppStage"
-              [place]="this.stopPlace"
-              [label]="'Station'"
+              [place]="this.searchPlace"
+              [label]="this.isCoordinateSearch ? 'Location' : 'Station'"
               [filterPlaceType]="'stop'"
               (selectedNewPlace)="onStopPlaceSelected($event)">
             </journey-point-input>
           </div>
         </div>
 
-        <ng-container *ngIf="(this.stopPlace === null) && (this.exampleStopPlaces.length > 0)">
+        <ng-container *ngIf="(this.searchPlace === null) && (this.exampleStopPlaces.length > 0)">
           <div class="mb-3">
             <div class="d-flex flex-wrap text-muted">
               <div class="me-2">examples:</div>
