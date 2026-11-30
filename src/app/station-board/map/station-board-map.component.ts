@@ -49,18 +49,16 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.initMap()
 
-    this.mapService.newMapCenterAndZoomRequested.subscribe(mapData => {
+    const mapCenterAndZoomRequested = this.mapService.newMapCenterAndZoomRequested.subscribe(mapData => {
       this.mapLoadingPromise?.then(map => {
-        this.mapService.zoomToLocation(map, mapData);
+        if (!this.mapSubscriptions.closed) {
+          this.ngZone.runOutsideAngular(() => {
+            this.mapService.zoomToLocation(map, mapData);
+          });
+        }
       });
-    })
-
-    this.stationBoardService.stationBoardEntrySelected.subscribe(stopEvent => {
-      // Wait for the map to load
-      this.mapLoadingPromise?.then(map => {
-        this.updateMapForEntry(stopEvent);
-      })
-    })
+    });
+    this.mapSubscriptions.add(mapCenterAndZoomRequested);
   }
   
   private initMap() {
