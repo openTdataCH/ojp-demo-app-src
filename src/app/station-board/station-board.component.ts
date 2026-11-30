@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
 
 import { AppService } from '../shared/services/app.service';
-import { DEFAULT_APP_STAGE, OJP_VERSION } from '../config/constants';
+import { DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION } from '../config/constants';
 import { StationBoardService } from './station-board.service';
 import { OJPHelpers } from '../helpers/ojp-helpers';
 import { UserTripService } from '../shared/services/user-trip.service';
@@ -51,6 +51,9 @@ export class StationBoardComponent implements OnInit, OnDestroy {
     const isOJPv1 = OJP_VERSION === '1.0';
     if (isOJPv1) {
       queryParams.set('v', '1');
+    }
+    if (FLAG_USE_2nd_SHAPE_PROVIDER) {
+      queryParams.set('shapes', 'yes');
     }
 
     this.routeQueryParams = Object.fromEntries(queryParams.entries());
