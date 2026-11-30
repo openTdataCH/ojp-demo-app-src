@@ -7,6 +7,7 @@ import * as OJP from 'ojp-sdk';
 
 import { StationBoardService } from '../station-board.service';
 
+import { OJPHelpers } from '../../helpers/ojp-helpers';
 import { TripInfoResultPopoverComponent } from '../../journey/journey-result-row/result-trip-leg/trip-info-result-popover/trip-info-result-popover.component';
 import { StationBoardType } from '../types/stop-event';
 import { StopEventResult } from '../../shared/models/stop-event-result';
@@ -27,6 +28,7 @@ interface StationBoardModel {
   stopEvent: StopEventResult
 
   serviceLineNumber: string
+  serviceIconPath: string
   servicePtMode: string
   serviceInfo: string
   journeyRef: string
@@ -227,10 +229,12 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
     const isUnplanned = stopEvent.service.unplanned === true;
 
     const service = stopEvent.service;
+    const serviceIconFilename = OJPHelpers.computeIconFilenameForService(service);
 
     const model = <StationBoardModel>{
       stopEvent: stopEvent,
       serviceLineNumber: stopEvent.service.publishedServiceName.text ?? 'n/a',
+      serviceIconPath: 'assets/pictograms/' + serviceIconFilename + '.png',
       servicePtMode: servicePtMode,
       serviceInfo: service.formatServiceName(),
       journeyRef: stopEvent.service.journeyRef,
