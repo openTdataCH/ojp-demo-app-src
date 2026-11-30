@@ -173,6 +173,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
     this.exampleStopPlaces = [];
 
+    this.updateHeaderText();
     this.updateURLs();
   }
 
@@ -187,6 +188,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
       }
 
       this.radius = radius;
+      this.updateHeaderText();
       const replaceUrl = true;
       this.updateURLs(replaceUrl);
     });
@@ -317,6 +319,8 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
   public onRadiusChanged(): void {
     this.stationBoardService.searchRadiusUpdated.next(this.getSearchRadius());
+    this.updateHeaderText();
+    this.updateURLs();
   }
 
   private getSearchRadius(): number | null {
@@ -821,6 +825,10 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
       this.stationBoardType,
       placeName,
     ];
+
+    if (this.useRadius && this.radius) {
+      headerTextParts.push('+ ' + this.radius.toString() + 'm');
+    }
 
     this.headerText = headerTextParts.join(' ');
   }
