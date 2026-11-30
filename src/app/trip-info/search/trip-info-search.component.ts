@@ -229,29 +229,9 @@ export class TripInfoSearchComponent implements OnInit {
     this.model.otherVersionURL = 'trip?' + otherVersionQueryParams.toString();
   }
 
-  private buildRequest(sdk: OJP.AnySDK, useExternalCoordinates = false) {
-    const request = sdk.requests.TripInfoRequest.initWithJourneyRef(this.model.journeyRef, this.model.journeyDateTime);
-    request.enableTrackProjection();
-
-    if (request.payload.params) {
-      const extension = request.payload.params.extension ?? {};
-      extension.useExternalCoordinates = (() => {
-        if (useExternalCoordinates) {
-          return true;
-        }
-
-        return undefined;
-      })();
-
-      request.payload.params.extension = extension;
-    }
-
-    return request;
-  }
-
   private async fetchTripInfo() {
     const ojpSDK = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
-    const request = this.buildRequest(ojpSDK);
+    const request = this.tripInfoService.buildRequest(ojpSDK, this.model.journeyRef, this.model.journeyDateTime);
 
     this.model.isSearching = true;
     this.tripInfoService.externalTripInfoResultUpdated.emit(null);
@@ -270,8 +250,9 @@ export class TripInfoSearchComponent implements OnInit {
     }
 
     if (FLAG_USE_2nd_SHAPE_PROVIDER) {
-      const useExternalCoordinates = true;
-      const request2 = this.buildRequest(ojpSDK, useExternalCoordinates);
+      const request2 = this.tripInfoService.buildRequest(ojpSDK, this.model.journeyRef, this.model.journeyDateTime, {
+        useExternalCoordinates: true,
+      });
       try {
         const response2 = await request2.fetchResponse(ojpSDK);
         const tripInfoResult2 = TripInfoResult.initWithTripInfoResponse(this.sanitizer, OJP_VERSION, response2, this.languageService.language);
