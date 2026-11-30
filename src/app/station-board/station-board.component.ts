@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 
 import { AppService } from '../shared/services/app.service';
 import { DEFAULT_APP_STAGE, OJP_VERSION } from '../config/constants';
@@ -11,8 +12,9 @@ import { UserTripService } from '../shared/services/user-trip.service';
   templateUrl: './station-board.component.html',
   styleUrls: ['./station-board.component.scss'],
 })
-export class StationBoardComponent implements OnInit {
+export class StationBoardComponent implements OnInit, OnDestroy {
   public routeQueryParams: Record<string, string>;
+  private stageSubscription: Subscription | null = null;
 
   constructor(public appService: AppService, private userTripService: UserTripService, private stationBoardService: StationBoardService) {
     this.routeQueryParams = {};
@@ -22,7 +24,7 @@ export class StationBoardComponent implements OnInit {
     const sectionTitle = 'StopEventRequest';
     this.appService.updatePageTitle(sectionTitle, this.userTripService.currentAppStage);
 
-    this.stationBoardService.stageChanged.subscribe(newStage => {
+    this.stageSubscription = this.stationBoardService.stageChanged.subscribe(newStage => {
       const queryParams = new URLSearchParams(this.routeQueryParams);
 
       if (newStage === DEFAULT_APP_STAGE) {
@@ -39,6 +41,10 @@ export class StationBoardComponent implements OnInit {
     });
 
     this.updateRouteQueryParams(new URLSearchParams());
+  }
+
+  ngOnDestroy(): void {
+    this.stageSubscription?.unsubscribe();
   }
 
   private updateRouteQueryParams(queryParams: URLSearchParams) {
