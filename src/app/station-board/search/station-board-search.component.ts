@@ -208,13 +208,13 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
         return;
       }
 
-      void this.searchButtonClicked();
+      void this.searchSelectedPlace();
     });
     this.mapSubscriptions.add(radiusDragEnded);
 
     const markerDropped = this.stationBoardService.searchMarkerDropped.subscribe(searchPlace => {
       this._selectSearchPlace(searchPlace, false);
-      void this.searchButtonClicked();
+      void this.searchSelectedPlace();
     });
     this.mapSubscriptions.add(markerDropped);
 
@@ -225,7 +225,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
     const userStopID = this.queryParams.get('stop_id');
     if (this.isCoordinateSearch) {
-      await this.searchButtonClicked();
+      await this.searchSelectedPlace();
     } else if (userStopID) {
       await this._loadStopFromURL(userStopID);
     } else {
@@ -360,7 +360,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     return false;
   }
 
-  public async searchButtonClicked() {
+  public async searchSelectedPlace() {
     this.notificationToast.dismiss();
 
     const searchPlace = this.searchPlace;
