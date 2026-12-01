@@ -1,9 +1,9 @@
 <ng-template #mapDebugControl let-setBasemap="setBasemap">
-  <div class="maplibregl-ctrl d-flex flex-column gap-1 pe-none">
+  <div class="maplibregl-ctrl d-flex flex-column gap-2 pe-none">
     <div class="maplibregl-ctrl-group map-control pe-auto">
       <div class="d-flex gap-2 align-items-center">
         <div class="fw-bold">Map:</div>
-        <select #mapType class="form-select form-select-sm" (change)="setBasemap(mapType.value, basemapToggle.checked)">
+        <select #mapType class="form-select form-select-sm" (change)="setBasemap(mapType.value, dimMap.checked)">
           <option value="default">Default</option>
           <ng-container *ngFor="let rasterLayerDef of this.rasterLayers">
             <option value="{{ rasterLayerDef.id }}">{{ rasterLayerDef.caption }}</option>
@@ -21,13 +21,13 @@
     </div>
 
     <label class="maplibregl-ctrl-group map-control d-flex align-items-center gap-2 mb-0 pe-auto">
-      <input #basemapToggle type="checkbox" checked (change)="setBasemap(mapType.value, basemapToggle.checked)">
+      <input #dimMap type="checkbox" (change)="setBasemap(mapType.value, dimMap.checked)">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
         <polygon points="3,6 9,3 15,6 21,3 21,18 15,21 9,18 3,21" />
         <path d="M9 3v15M15 6v15" />
       </svg>
-      Basemap
+      Dim map
     </label>
   </div>
 </ng-template>

@@ -219,8 +219,8 @@ export class MapService {
     });
     map.addControl(scaleControl);
 
-    const debugView = debugControl.createView((mapType, visible) => {
-      this.setBasemap(map, mapType, visible);
+    const debugView = debugControl.createView((mapType, dimmed) => {
+      this.setBasemap(map, mapType, dimmed);
     });
     this.addTemplateControl(map, debugView, 'top-left', container => {
       return debugControl.connect(container, map);
@@ -295,9 +295,9 @@ export class MapService {
     });
   }
 
-  private setBasemap(map: mapgl.Map, mapType: string, visible: boolean): void {
+  private setBasemap(map: mapgl.Map, mapType: string, dimmed: boolean): void {
     let blankBackgroundVisibility: 'visible' | 'none' = 'none';
-    if (!visible) {
+    if (dimmed) {
       blankBackgroundVisibility = 'visible';
     }
     map.setLayoutProperty('blank-white-background', 'visibility', blankBackgroundVisibility);
@@ -312,7 +312,7 @@ export class MapService {
       }
 
       let rasterVisibility: 'visible' | 'none' = 'none';
-      if (visible) {
+      if (!dimmed) {
         if (rasterLayerDef.id === mapType) {
           rasterVisibility = 'visible';
         }

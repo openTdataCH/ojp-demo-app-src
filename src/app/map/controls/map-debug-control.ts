@@ -5,7 +5,7 @@ import mapgl from "maplibre-gl";
 import { MAP_RASTER_LAYERS } from '../../config/constants';
 
 interface MapDebugControlContext {
-  setBasemap: (mapType: string, visible: boolean) => void;
+  setBasemap: (mapType: string, dimmed: boolean) => void;
 }
 
 @Component({
