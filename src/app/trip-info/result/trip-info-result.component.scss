@@ -13,8 +13,7 @@
   padding: 16px 0;
 }
 
-.journey-details,
-.link-projection-controls {
+.journey-details {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -30,35 +29,6 @@
   overflow-wrap: anywhere;
 }
 
-.link-projection-controls label {
-  margin: 0;
-  cursor: pointer;
-}
-
-.link-projection-controls input {
-  margin: 0;
-  flex-shrink: 0;
-}
-
 .trip-info-stops {
   padding-top: 8px;
-}
-
-.link-projection-symbol {
-  width: 32px;
-  height: 20px;
-  flex-shrink: 0;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.default-projection-symbol {
-  color: #3D69CA;
-}
-
-.external-projection-symbol {
-  color: #E87500;
 }

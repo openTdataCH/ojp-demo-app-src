@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 
 import mapgl from 'maplibre-gl'
 
+import { FLAG_USE_2nd_SHAPE_PROVIDER } from '../../config/constants';
 import { MapService } from '../../shared/services/map.service';
 import { TripInfoService } from '../trip-info.service';
 
@@ -20,13 +21,14 @@ export class TripInfoMapComponent implements OnInit {
   @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
   @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
 
+  public readonly showLinkProjectionControls = FLAG_USE_2nd_SHAPE_PROVIDER;
   public mapLoadingPromise: Promise<mapgl.Map> | null;
   private journeyServiceRenderer: JourneyServiceRenderer | null
   private externalJourneyServiceRenderer: JourneyServiceRenderer | null;
 
   constructor(
     private mapService: MapService,
-    private tripInfoService: TripInfoService,
+    public tripInfoService: TripInfoService,
   ) {
     this.mapLoadingPromise = null;
     this.journeyServiceRenderer = null;
@@ -62,12 +64,6 @@ export class TripInfoMapComponent implements OnInit {
         } else {
           this.externalJourneyServiceRenderer?.drawTripInfoResult(tripInfoResult);
         }
-      });
-    });
-
-    this.tripInfoService.linkProjectionVisibilityUpdated.subscribe(() => {
-      this.mapLoadingPromise?.then(() => {
-        this.updateLinkProjectionVisibility();
       });
     });
 
@@ -135,6 +131,16 @@ export class TripInfoMapComponent implements OnInit {
       sourceID: 'external-trip-info-data',
       routeColor: '#E87500',
     });
+    this.updateLinkProjectionVisibility();
+  }
+
+  public onDefaultLinkProjectionChanged(visible: boolean): void {
+    this.tripInfoService.defaultLinkProjectionVisible = visible;
+    this.updateLinkProjectionVisibility();
+  }
+
+  public onExternalLinkProjectionChanged(visible: boolean): void {
+    this.tripInfoService.externalLinkProjectionVisible = visible;
     this.updateLinkProjectionVisibility();
   }
 
