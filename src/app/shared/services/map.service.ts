@@ -83,7 +83,7 @@ export class MapService {
       type: 'background',
       paint: {
         'background-color': '#FFFFFF',
-        'background-opacity': 1,
+        'background-opacity': 0.75,
       },
       layout: {
         visibility: 'none',
