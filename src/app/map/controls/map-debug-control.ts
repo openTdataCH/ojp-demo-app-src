@@ -1,68 +1,58 @@
+import { Component, EmbeddedViewRef, OnDestroy, TemplateRef, ViewChild, ViewContainerRef } from '@angular/core';
+
 import mapgl from "maplibre-gl";
 
-export class MapDebugControl implements mapgl.IControl {
-  private map: mapgl.Map | null;
-  private container?: HTMLElement | null;
+import { MAP_RASTER_LAYERS } from '../../config/constants';
 
-  private debugCenterEl?: HTMLElement | null;
-  private debugZoomEl?: HTMLElement | null;
+interface MapDebugControlContext {
+  setMapType: (mapType: string) => void;
+}
 
-  constructor(map: mapgl.Map) {
-    this.map = map;
-    this.container = null;
+@Component({
+  selector: 'map-debug-control',
+  templateUrl: './map-debug-control.html',
+})
+export class MapDebugControl implements OnDestroy {
+  @ViewChild('mapDebugControl', { static: true }) private template!: TemplateRef<MapDebugControlContext>;
 
-    this.debugCenterEl = null;
-    this.debugZoomEl = null;
+  public readonly rasterLayers = MAP_RASTER_LAYERS;
+  public isDestroyed = false;
+
+  constructor(private viewContainer: ViewContainerRef) {}
+
+  ngOnDestroy(): void {
+    this.isDestroyed = true;
   }
 
-  onAdd(map: mapgl.Map): HTMLElement {
-    this.map = map;
-
-    this.container = document.createElement('div');
-    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group map-control';
-
-    this.container.innerHTML = (document.getElementById('map-debug-control') as HTMLElement).innerHTML
-
-    map.on('move', () => {
-      this.updateDebugCenter();
-    });
-
-    map.on('zoom', () => {
-      this.updateDebugZoom();
-    });
-
-    setTimeout(() => {
-      this.debugCenterEl = document.getElementById('map_debug_center');
-      this.debugZoomEl = document.getElementById('map_debug_zoom');
-
-      this.updateDebugZoom();
-      this.updateDebugCenter();
-    }, 200);
-
-    return this.container;
+  public createView(setMapType: (mapType: string) => void): EmbeddedViewRef<MapDebugControlContext> {
+    const view = this.viewContainer.createEmbeddedView(this.template, { setMapType });
+    return view;
   }
 
-  onRemove() {
-    this.map = null;
-    this.container = null;
-  }
+  public connect(container: HTMLElement, map: mapgl.Map): () => void {
+    const debugCenter = container.querySelector('[data-map-debug-center]');
+    const debugZoom = container.querySelector('[data-map-debug-zoom]');
 
-  private updateDebugZoom() {
-    if (!(this.map && this.debugZoomEl)) {
-      return;
-    }
+    const updateCenter = () => {
+      if (debugCenter !== null) {
+        const coordinates = map.getCenter().toArray().map(coordinate => coordinate.toFixed(6));
+        debugCenter.textContent = coordinates.join(',');
+      }
+    };
+    const updateZoom = () => {
+      if (debugZoom !== null) {
+        debugZoom.textContent = map.getZoom().toFixed(2);
+      }
+    };
 
-    this.debugZoomEl!.innerText = this.map!.getZoom().toFixed(2).toString();
-  }
+    map.on('move', updateCenter);
+    map.on('zoom', updateZoom);
+    updateCenter();
+    updateZoom();
 
-  private updateDebugCenter() {
-    if (!(this.map && this.debugCenterEl)) {
-      return;
-    }
-
-    const coordsArray = this.map!.getCenter().toArray().map((coord) => {
-      return coord.toFixed(6);
-    });
-    this.debugCenterEl!.innerText = coordsArray.join(',');
+    return () => {
+      map.off('move', updateCenter);
+      map.off('zoom', updateZoom);
+    };
   }
 }
