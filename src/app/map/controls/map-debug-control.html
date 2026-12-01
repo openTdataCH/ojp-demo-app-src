@@ -1,22 +1,33 @@
-<ng-template #mapDebugControl let-setMapType="setMapType">
-  <div class="maplibregl-ctrl maplibregl-ctrl-group map-control">
-    <div class="d-flex gap-2 align-items-center">
-      <div class="fw-bold">Map:</div>
-      <select #mapType class="form-select form-select-sm" (change)="setMapType(mapType.value)">
-        <option value="default">Default</option>
-        <ng-container *ngFor="let rasterLayerDef of this.rasterLayers">
-          <option value="{{ rasterLayerDef.id }}">{{ rasterLayerDef.caption }}</option>
-        </ng-container>
-        <option value="blank-white">No Map</option>
-      </select>
+<ng-template #mapDebugControl let-setBasemap="setBasemap">
+  <div class="maplibregl-ctrl d-flex flex-column align-items-start gap-2 pe-none">
+    <div class="maplibregl-ctrl-group map-control pe-auto">
+      <div class="d-flex gap-2 align-items-center">
+        <div class="fw-bold">Map:</div>
+        <select #mapType class="form-select form-select-sm" (change)="setBasemap(mapType.value, basemapToggle.checked)">
+          <option value="default">Default</option>
+          <ng-container *ngFor="let rasterLayerDef of this.rasterLayers">
+            <option value="{{ rasterLayerDef.id }}">{{ rasterLayerDef.caption }}</option>
+          </ng-container>
+        </select>
+      </div>
+      <div class="d-flex gap-1">
+        <div class="fw-bold">Zoom:</div>
+        <div data-map-debug-zoom>n/a</div>
+      </div>
+      <div class="d-flex gap-1">
+        <div class="fw-bold">Center:</div>
+        <div data-map-debug-center>n/a</div>
+      </div>
     </div>
-    <div class="d-flex gap-1">
-      <div class="fw-bold">Zoom:</div>
-      <div data-map-debug-zoom>n/a</div>
-    </div>
-    <div class="d-flex gap-1">
-      <div class="fw-bold">Center:</div>
-      <div data-map-debug-center>n/a</div>
-    </div>
+
+    <label class="maplibregl-ctrl-group map-control d-flex align-items-center gap-2 mb-0 pe-auto">
+      <input #basemapToggle type="checkbox" checked (change)="setBasemap(mapType.value, basemapToggle.checked)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <polygon points="3,6 9,3 15,6 21,3 21,18 15,21 9,18 3,21" />
+        <path d="M9 3v15M15 6v15" />
+      </svg>
+      Basemap
+    </label>
   </div>
 </ng-template>

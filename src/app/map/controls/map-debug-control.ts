@@ -5,7 +5,7 @@ import mapgl from "maplibre-gl";
 import { MAP_RASTER_LAYERS } from '../../config/constants';
 
 interface MapDebugControlContext {
-  setMapType: (mapType: string) => void;
+  setBasemap: (mapType: string, visible: boolean) => void;
 }
 
 @Component({
@@ -24,8 +24,8 @@ export class MapDebugControl implements OnDestroy {
     this.isDestroyed = true;
   }
 
-  public createView(setMapType: (mapType: string) => void): EmbeddedViewRef<MapDebugControlContext> {
-    const view = this.viewContainer.createEmbeddedView(this.template, { setMapType });
+  public createView(setBasemap: MapDebugControlContext['setBasemap']): EmbeddedViewRef<MapDebugControlContext> {
+    const view = this.viewContainer.createEmbeddedView(this.template, { setBasemap });
     return view;
   }
 
