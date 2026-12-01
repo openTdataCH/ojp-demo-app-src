@@ -1,15 +1,11 @@
-import { Injectable, EventEmitter } from '@angular/core'
+import { EmbeddedViewRef, Injectable, EventEmitter } from '@angular/core'
 
 import mapgl from 'maplibre-gl';
 import type { AnySDK } from 'ojp-sdk';
 
-import { SbbDialog } from '@sbb-esta/angular/dialog';
-
-import { UserTripService } from './user-trip.service';
 import { MapHelpers } from '../../map/helpers/map.helpers'
-import { MapDebugControl } from '../../map/controls/map-debug-control'
-import { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
-import { LanguageService } from './language.service';
+import type { MapDebugControl } from '../../map/controls/map-debug-control';
+import type { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { TripGeoController } from '../controllers/trip-geo-controller';
 import { MAP_HIDDEN_BASE_LAYER_IDS, MAP_RASTER_LAYERS, OJP_VERSION } from '../../config/constants';
 import { OJPHelpers } from '../../helpers/ojp-helpers';
@@ -61,7 +57,7 @@ export class MapService {
       },
     });
 
-    map.on('load', () => {
+    map.once('style.load', () => {
       this.hideBaseLayers(map);
       this.addBlankBackgroundLayer(map);
     });
@@ -202,7 +198,15 @@ export class MapService {
     });
   }
 
-  public addControls(map: mapgl.Map, debugXmlPopover: SbbDialog, userTripService: UserTripService, languageService: LanguageService) {
+  public addControls(
+    map: mapgl.Map,
+    debugControl: MapDebugControl,
+    layersLegendControl: MapLayersLegendControl,
+  ) {
+    if (debugControl.isDestroyed || layersLegendControl.isDestroyed) {
+      return;
+    }
+
     const navigationControl = new mapgl.NavigationControl({
       showCompass: false,
       visualizePitch: false
@@ -215,23 +219,46 @@ export class MapService {
     });
     map.addControl(scaleControl);
 
-    const debugControl = new MapDebugControl(map);
-    map.addControl(debugControl, 'top-left');
+    const debugView = debugControl.createView(mapType => {
+      this.mapTypeChanged(map, mapType);
+    });
+    this.addTemplateControl(map, debugView, 'top-left', container => {
+      return debugControl.connect(container, map);
+    });
 
-    // The map type select is added via innerHTML, so Angular change binding is unavailable here.
-    const select = document.getElementById('mapTypeSelect') as HTMLSelectElement;
-    if (select) {
-      const onMapTypeChanged = () => {
-        this.mapTypeChanged(map, select.value);
-      };
-      select.addEventListener('change', onMapTypeChanged);
-      map.once('remove', () => {
-        select.removeEventListener('change', onMapTypeChanged);
-      });
-    }
+    this.addTemplateControl(map, layersLegendControl.createView(), 'top-right', container => {
+      return layersLegendControl.connect(container, map);
+    });
+  }
 
-    const mapLayersLegendControl = new MapLayersLegendControl(map, debugXmlPopover, userTripService, languageService);
-    map.addControl(mapLayersLegendControl, 'top-right');
+  public addTemplateControl<Context>(
+    map: mapgl.Map,
+    view: EmbeddedViewRef<Context>,
+    position: mapgl.ControlPosition,
+    connect?: (container: HTMLElement) => () => void,
+  ): void {
+    view.detectChanges();
+    const container = view.rootNodes[0] as HTMLElement;
+    const disconnect = connect?.(container);
+    let removingControl = false;
+    const control: mapgl.IControl = {
+      onAdd: () => container,
+      onRemove: () => {
+        removingControl = true;
+        if (!view.destroyed) {
+          view.destroy();
+        }
+      },
+    };
+    view.onDestroy(() => {
+      disconnect?.();
+      container.remove();
+      // Angular can destroy the view before MapLibre removes the control.
+      if (!removingControl && map.hasControl(control)) {
+        map.removeControl(control);
+      }
+    });
+    map.addControl(control, position);
   }
 
   public addRasterLayers(map: mapgl.Map) {
