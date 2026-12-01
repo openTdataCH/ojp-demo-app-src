@@ -2,8 +2,6 @@ import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/c
 import { DomSanitizer } from '@angular/platform-browser';
 import { combineLatest, Subscription } from 'rxjs';
 
-import { SbbDialog } from '@sbb-esta/angular/dialog';
-
 import * as GeoJSON from 'geojson';
 import mapgl from 'maplibre-gl'
 
@@ -15,6 +13,8 @@ import { TripInfoService } from '../../trip-info/trip-info.service';
 
 import { StopEventServiceRenderer } from './stop-event-service-renderer/stop-event-service-renderer';
 import { MapHelpers } from '../../map/helpers/map.helpers';
+import { MapDebugControl } from '../../map/controls/map-debug-control';
+import { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { LanguageService } from '../../shared/services/language.service';
 import { StopEventResult } from '../../shared/models/stop-event-result';
 import { TripInfoResult } from '../../shared/models/trip-info-result';
@@ -27,6 +27,11 @@ import { StopPlace } from '../../shared/models/place/stop-place';
   styleUrls: ['./station-board-map.component.scss']
 })
 export class StationBoardMapComponent implements OnInit, OnDestroy {
+  @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
+  @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
+  @ViewChild('serviceRouteControl', { static: true }) private serviceRouteControlTemplate!: TemplateRef<unknown>;
+
+  public readonly serviceRouteColor = '#0F766E';
   public mapLoadingPromise: Promise<mapgl.Map> | null;
   private map: mapgl.Map | null = null;
   private stopEventServiceRenderer: StopEventServiceRenderer | null
@@ -44,7 +49,6 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
   constructor(
     private userTripService: UserTripService,
     private mapService: MapService,
-    private debugXmlPopover: SbbDialog,
     private stationBoardService: StationBoardService,
     private tripInfoService: TripInfoService,
     private languageService: LanguageService,
@@ -122,7 +126,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     });
   }
 
-  private onMapLoad(map: mapgl.Map) {
+  private onMapStyleReady(map: mapgl.Map) {
     if (this.mapSubscriptions.closed) {
       return;
     }
@@ -134,10 +138,11 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     this.mapService.addRasterLayers(map);
 
     this.stopEventServiceRenderer = new StopEventServiceRenderer(map, {
-      lineColor: '#0F766E',
+      lineColor: this.serviceRouteColor,
       previousLineOpacity: 0.6,
       lineCasing: { color: '#FFFFFF', width: 6 },
     });
+    this._addServiceRouteControl(map);
     this.addRadiusLayers(map);
     const searchPlaceUpdated = this.stationBoardService.searchPlaceUpdated.subscribe(searchPlace => {
       this.updateSearchMarker(map, searchPlace);
@@ -156,6 +161,15 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     if (initialPlace instanceof PlaceLocation) {
       this.mapService.tryToCenterAndZoomToPlace(initialPlace);
     }
+  }
+
+  private _addServiceRouteControl(map: mapgl.Map): void {
+    const view = this.serviceRouteControlTemplate.createEmbeddedView({});
+    this.mapService.addTemplateControl(map, view, 'top-left');
+  }
+
+  public setServiceRouteVisible(visible: boolean): void {
+    this.stopEventServiceRenderer?.setVisible(visible);
   }
 
   private addRadiusLayers(map: mapgl.Map): void {
