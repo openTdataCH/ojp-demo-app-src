@@ -1,3 +1,4 @@
+import { Component, EmbeddedViewRef, Input, OnDestroy, TemplateRef, ViewChild, ViewContainerRef } from '@angular/core';
 import { SbbDialog } from "@sbb-esta/angular/dialog";
 
 import mapgl from "maplibre-gl";
@@ -9,7 +10,7 @@ import { DebugXmlPopoverComponent } from "../../search-form/debug-xml-popover/de
 import { AppMapLayer } from "../app-map-layer/app-map-layer";
 import { AppMapLayerFactory } from "../app-map-layer/app-map-layer/app-map-layer-factory";
 
-import { AppMapLayerOptions, MAP_APP_MAP_LAYERS } from "../../config/constants";
+import { AppMapLayerOptions, DEBUG_LEVEL, MAP_APP_MAP_LAYERS, MAP_LEGEND_LAYERS } from "../../config/constants";
 import { RestrictionPoiOSMTag } from "../../shared/models/place/poi";
 
 interface LayerData {
@@ -18,47 +19,70 @@ interface LayerData {
   layer: AppMapLayer
 }
 
-export class MapLayersLegendControl implements mapgl.IControl {
-  private map: mapgl.Map | null;
-  private layersData: LayerData[]
-  private userTripService: UserTripService
-  private languageService: LanguageService
+@Component({
+  selector: 'map-layers-legend-control',
+  templateUrl: './map-layers-legend-control.html',
+})
+export class MapLayersLegendControl implements OnDestroy {
+  @Input() showCurrentTripControls = false;
+  @ViewChild('mapLayersLegendControl', { static: true }) private template!: TemplateRef<unknown>;
+
+  public readonly mapLayerDefinitions = MAP_APP_MAP_LAYERS;
+  public readonly ojpLayers = MAP_LEGEND_LAYERS.ojp.filter(layer => {
+    if (DEBUG_LEVEL === 'DEBUG') {
+      return true;
+    }
+
+    return !layer.debugOnly;
+  });
+  public readonly sharedMobilityLayers = MAP_LEGEND_LAYERS.sharedMobility;
+  public readonly otherPois = MAP_LEGEND_LAYERS.otherPois;
+  public isDestroyed = false;
+  private layersData: LayerData[] = [];
 
   // TODO - move me in MapLayersController
   private prevMapBoundsHash: string = '';
 
-  constructor(map: mapgl.Map, private debugXmlPopover: SbbDialog, userTripService: UserTripService, languageService: LanguageService) {
-    this.map = map;
-    this.layersData = []
-    this.userTripService = userTripService;
-    this.languageService = languageService;
+  constructor(
+    private viewContainer: ViewContainerRef,
+    private debugXmlPopover: SbbDialog,
+    private userTripService: UserTripService,
+    private languageService: LanguageService,
+  ) {}
+
+  ngOnDestroy(): void {
+    this.isDestroyed = true;
   }
 
-  onAdd(map: mapgl.Map): HTMLElement {
-    this.map = map;
+  public createView(): EmbeddedViewRef<unknown> {
+    const view = this.viewContainer.createEmbeddedView(this.template, {});
+    return view;
+  }
 
-    const container = document.createElement('div');
-    container.className = 'maplibregl-ctrl maplibregl-ctrl-group map-control';
-    container.innerHTML = (document.getElementById('map-layers-legend-control') as HTMLElement).innerHTML;
-
+  public connect(container: HTMLElement, map: mapgl.Map): () => void {
     this.addLayers(container, map);
     this.addPOICompositeLayers(container, map);
     this.addCurrentTripLayers(container, map);
 
-    map.on('zoom', ev => {
+    const onZoom = () => {
       this.onZoomChanged(map);
-    });
+    };
+    const onIdle = () => {
+      this.handleMapIdleEvents(map);
+    };
+    const onClick = (event: mapgl.MapMouseEvent) => {
+      this.handleMapClickEvents(event);
+    };
+    map.on('zoom', onZoom);
+    map.on('idle', onIdle);
+    map.on('click', onClick);
     this.onZoomChanged(map);
 
-    map.on('idle', ev => {
-      this.handleMapIdleEvents(map);
-    })
-
-    map.on('click', ev => {
-      this.handleMapClickEvents(ev, map);
-    })
-
-    return container;
+    return () => {
+      map.off('zoom', onZoom);
+      map.off('idle', onIdle);
+      map.off('click', onClick);
+    };
   }
 
   private addCurrentTripLayers(container: HTMLElement, map: mapgl.Map) {
@@ -81,10 +105,6 @@ export class MapLayersLegendControl implements mapgl.IControl {
 
       map.setLayoutProperty(layerID, 'visibility', legLabelsInput.checked ? 'visible' : 'none');
     });
-  }
-
-  onRemove() {
-    this.map = null;
   }
 
   private addLayers(container: HTMLElement, map: mapgl.Map) {
@@ -144,20 +164,22 @@ export class MapLayersLegendControl implements mapgl.IControl {
   }
 
   private addLayerInfoClickHandler(el: HTMLElement, appMapLayer: AppMapLayer) {
-    el.addEventListener('click', ev => {
-      const lastOJPRequest = appMapLayer.lastOJPRequest
-      if (lastOJPRequest) {
-        const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, {
-          position: { top: '20px' },
-          width: '50vw',
-          height: '90vh',
-        });
-        dialogRef.afterOpened().subscribe(() => {
-          const popover = dialogRef.componentInstance as DebugXmlPopoverComponent
-          popover.updateRequestData(lastOJPRequest.requestInfo);
-        });
+    el.addEventListener('click', () => {
+      const lastOJPRequest = appMapLayer.lastOJPRequest;
+      if (lastOJPRequest === null) {
+        return;
       }
-    })
+
+      const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, {
+        position: { top: '20px' },
+        width: '50vw',
+        height: '90vh',
+      });
+      dialogRef.afterOpened().subscribe(() => {
+        const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;
+        popover.updateRequestData(lastOJPRequest.requestInfo);
+      });
+    });
   }
 
   private addPOICompositeLayers(container: HTMLElement, map: mapgl.Map) {
@@ -168,7 +190,7 @@ export class MapLayersLegendControl implements mapgl.IControl {
   }
 
   private addPOICompositeLayer(wrapperEl: HTMLElement, map: mapgl.Map) {
-    const layerKey = 'pois-ALL';
+    const layerKey = this.otherPois.layerKey;
     const appMapLayerOptions: AppMapLayerOptions = JSON.parse(JSON.stringify(MAP_APP_MAP_LAYERS[layerKey]));
 
     const poiOSMTags: RestrictionPoiOSMTag[] = [];
@@ -267,7 +289,7 @@ export class MapLayersLegendControl implements mapgl.IControl {
     });
   }
 
-  private handleMapClickEvents(ev: mapgl.MapMouseEvent, map: mapgl.Map) {
+  private handleMapClickEvents(ev: mapgl.MapMouseEvent) {
     let foundClickResponder = false;
     this.layersData.forEach(layerData => {
       if (foundClickResponder) {
