@@ -1,15 +1,14 @@
-import { Component, OnInit } from '@angular/core';
-import { SbbDialog } from '@sbb-esta/angular/dialog';
+import { Component, OnInit, ViewChild } from '@angular/core';
 
 import mapgl from 'maplibre-gl'
 
 import { MapService } from '../../shared/services/map.service';
-import { UserTripService } from '../../shared/services/user-trip.service';
 import { TripInfoService } from '../trip-info.service';
 
 import { StopEventServiceRenderer as JourneyServiceRenderer } from '../../station-board/map/stop-event-service-renderer/stop-event-service-renderer';
 import { MapHelpers } from '../../map/helpers/map.helpers';
-import { LanguageService } from '../../shared/services/language.service';
+import { MapDebugControl } from '../../map/controls/map-debug-control';
+import { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { GeoPositionBBOX } from '../../shared/models/geo/geoposition-bbox';
 
 @Component({
@@ -18,16 +17,16 @@ import { GeoPositionBBOX } from '../../shared/models/geo/geoposition-bbox';
   styleUrls: ['./trip-info-map.component.scss']
 })
 export class TripInfoMapComponent implements OnInit {
+  @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
+  @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
+
   public mapLoadingPromise: Promise<mapgl.Map> | null;
   private journeyServiceRenderer: JourneyServiceRenderer | null
   private externalJourneyServiceRenderer: JourneyServiceRenderer | null;
 
   constructor(
-    private userTripService: UserTripService,
     private mapService: MapService,
-    private debugXmlPopover: SbbDialog,
     private tripInfoService: TripInfoService,
-    private languageService: LanguageService,
   ) {
     this.mapLoadingPromise = null;
     this.journeyServiceRenderer = null;
@@ -125,7 +124,7 @@ export class TripInfoMapComponent implements OnInit {
   }
 
   private onMapLoad(map: mapgl.Map) {
-    this.mapService.addControls(map, this.debugXmlPopover, this.userTripService, this.languageService);
+    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl);
 
     this.addMapListeners(map);
 
