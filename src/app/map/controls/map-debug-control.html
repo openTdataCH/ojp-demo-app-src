@@ -1,0 +1,22 @@
+<ng-template #mapDebugControl let-setMapType="setMapType">
+  <div class="maplibregl-ctrl maplibregl-ctrl-group map-control">
+    <div class="d-flex gap-2 align-items-center">
+      <div class="fw-bold">Map:</div>
+      <select #mapType class="form-select form-select-sm" (change)="setMapType(mapType.value)">
+        <option value="default">Default</option>
+        <ng-container *ngFor="let rasterLayerDef of this.rasterLayers">
+          <option value="{{ rasterLayerDef.id }}">{{ rasterLayerDef.caption }}</option>
+        </ng-container>
+        <option value="blank-white">No Map</option>
+      </select>
+    </div>
+    <div class="d-flex gap-1">
+      <div class="fw-bold">Zoom:</div>
+      <div data-map-debug-zoom>n/a</div>
+    </div>
+    <div class="d-flex gap-1">
+      <div class="fw-bold">Center:</div>
+      <div data-map-debug-center>n/a</div>
+    </div>
+  </div>
+</ng-template>
