@@ -1,4 +1,4 @@
-import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { combineLatest, Subscription } from 'rxjs';
 
@@ -48,7 +48,6 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     private stationBoardService: StationBoardService,
     private tripInfoService: TripInfoService,
     private languageService: LanguageService,
-    private ngZone: NgZone,
     private sanitizer: DomSanitizer,
   ) {
     this.mapLoadingPromise = null;
@@ -60,11 +59,9 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     this.mapSubscriptions.unsubscribe();
     this.entrySelectionId += 1;
     this.searchMarkerDragId += 1;
-    this.ngZone.runOutsideAngular(() => {
-      this.searchMarker?.remove();
-      this.radiusHandle?.remove();
-      this.map?.remove();
-    });
+    this.searchMarker?.remove();
+    this.radiusHandle?.remove();
+    this.map?.remove();
     this.map = null;
     this.mapLoadingPromise = null;
     this.stopEventServiceRenderer = null;
@@ -78,9 +75,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     const mapCenterAndZoomRequested = this.mapService.newMapCenterAndZoomRequested.subscribe(mapData => {
       this.mapLoadingPromise?.then(map => {
         if (!this.mapSubscriptions.closed) {
-          this.ngZone.runOutsideAngular(() => {
-            this.mapService.zoomToLocation(map, mapData);
-          });
+          this.mapService.zoomToLocation(map, mapData);
         }
       });
     });
@@ -90,9 +85,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       this.entrySelectionId += 1;
       const selectionId = this.entrySelectionId;
       this.mapLoadingPromise?.then(() => {
-        this.ngZone.runOutsideAngular(() => {
-          void this.updateMapForEntry(stopEvent, selectionId);
-        });
+        void this.updateMapForEntry(stopEvent, selectionId);
       });
     });
     this.mapSubscriptions.add(entrySelected);
@@ -104,30 +97,27 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
           return;
         }
 
-        this.ngZone.runOutsideAngular(() => {
-          const point = map.project(lngLat);
-          const canvas = map.getCanvas();
-          const isInView = point.x >= 0 && point.x <= canvas.clientWidth
-            && point.y >= 0 && point.y <= canvas.clientHeight;
-          if (!isInView) {
-            map.panTo(lngLat);
-          }
-        });
+        const point = map.project(lngLat);
+        const canvas = map.getCanvas();
+        const isInView = point.x >= 0 && point.x <= canvas.clientWidth
+          && point.y >= 0 && point.y <= canvas.clientHeight;
+        if (!isInView) {
+          map.panTo(lngLat);
+        }
       });
     });
     this.mapSubscriptions.add(panToStopRequested);
   }
   
   private initMap() {
-    this.ngZone.runOutsideAngular(() => {
-      const map = this.mapService.createMap('map_canvas_station_board');
-      this.map = map;
+    const map = this.mapService.createMap('map_canvas_station_board');
+    this.map = map;
 
-      this.mapLoadingPromise = new Promise<mapgl.Map>(resolve => {
-        map.once('load', () => {
-          resolve(map);
-          this.onMapLoad(map);
-        });
+    this.mapLoadingPromise = new Promise<mapgl.Map>(resolve => {
+      // The style can accept layers before the initial basemap tiles finish loading.
+      map.once('style.load', () => {
+        this.onMapStyleReady(map);
+        resolve(map);
       });
     });
   }
@@ -137,9 +127,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.ngZone.run(() => {
-      this.mapService.addControls(map, this.debugXmlPopover, this.userTripService, this.languageService);
-    });
+    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl);
 
     this.addMapListeners(map);
 
@@ -152,9 +140,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     });
     this.addRadiusLayers(map);
     const searchPlaceUpdated = this.stationBoardService.searchPlaceUpdated.subscribe(searchPlace => {
-      this.ngZone.runOutsideAngular(() => {
-        this.updateSearchMarker(map, searchPlace);
-      });
+      this.updateSearchMarker(map, searchPlace);
     });
     this.mapSubscriptions.add(searchPlaceUpdated);
 
@@ -162,9 +148,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       this.stationBoardService.searchPlaceUpdated,
       this.stationBoardService.searchRadiusUpdated,
     ]).subscribe(([searchPlace, radius]) => {
-      this.ngZone.runOutsideAngular(() => {
-        this.updateRadiusCircle(map, searchPlace, radius);
-      });
+      this.updateRadiusCircle(map, searchPlace, radius);
     });
     this.mapSubscriptions.add(radiusCircleUpdated);
 
@@ -316,12 +300,10 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
 
     const center = new mapgl.LngLat(searchPlace.geoPosition.longitude, searchPlace.geoPosition.latitude);
     const radius = Math.max(1, Math.round(center.distanceTo(handlePosition)));
-    this.ngZone.run(() => {
-      this.stationBoardService.searchRadiusUpdated.next(radius);
-      if (dragEnded) {
-        this.stationBoardService.searchRadiusDragEnded.emit();
-      }
-    });
+    this.stationBoardService.searchRadiusUpdated.next(radius);
+    if (dragEnded) {
+      this.stationBoardService.searchRadiusDragEnded.emit();
+    }
   }
 
   private updateSearchMarker(map: mapgl.Map, searchPlace: StationBoardSearchPlace | null): void {
@@ -386,9 +368,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     }
 
     const searchPlace = nearbyStop ?? new PlaceLocation(lngLat.lng, lngLat.lat);
-    this.ngZone.run(() => {
-      this.stationBoardService.searchMarkerDropped.emit(searchPlace);
-    });
+    this.stationBoardService.searchMarkerDropped.emit(searchPlace);
   }
 
   private async updateMapForEntry(stopEvent: StopEventResult | null, selectionId: number): Promise<void> {
@@ -461,9 +441,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       const nearbyFeatures = MapHelpers.queryNearbyFeaturesByLayerIDs(map, ev.lngLat, ['stops-circle', 'stops-label']);
       if (nearbyFeatures.length > 0) {
         const nearbyFeature = nearbyFeatures[0];
-        this.ngZone.run(() => {
-          this.stationBoardService.stationOnMapClicked.emit(nearbyFeature.feature);
-        });
+        this.stationBoardService.stationOnMapClicked.emit(nearbyFeature.feature);
       }
     });
   }
