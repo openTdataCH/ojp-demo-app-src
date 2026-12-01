@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 import { combineLatest, Subscription } from 'rxjs';
 
@@ -29,7 +29,6 @@ import { StopPlace } from '../../shared/models/place/stop-place';
 export class StationBoardMapComponent implements OnInit, OnDestroy {
   @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
   @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
-  @ViewChild('serviceRouteControl', { static: true }) private serviceRouteControlTemplate!: TemplateRef<unknown>;
 
   public readonly serviceRouteColor = '#0F766E';
   public mapLoadingPromise: Promise<mapgl.Map> | null;
@@ -142,7 +141,6 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       previousLineOpacity: 0.6,
       lineCasing: { color: '#FFFFFF', width: 6 },
     });
-    this._addServiceRouteControl(map);
     this.addRadiusLayers(map);
     const searchPlaceUpdated = this.stationBoardService.searchPlaceUpdated.subscribe(searchPlace => {
       this.updateSearchMarker(map, searchPlace);
@@ -161,11 +159,6 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     if (initialPlace instanceof PlaceLocation) {
       this.mapService.tryToCenterAndZoomToPlace(initialPlace);
     }
-  }
-
-  private _addServiceRouteControl(map: mapgl.Map): void {
-    const view = this.serviceRouteControlTemplate.createEmbeddedView({});
-    this.mapService.addTemplateControl(map, view, 'top-left');
   }
 
   public setServiceRouteVisible(visible: boolean): void {

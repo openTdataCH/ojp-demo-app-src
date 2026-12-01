@@ -25,6 +25,7 @@ interface LayerData {
 })
 export class MapLayersLegendControl implements OnDestroy {
   @Input() showCurrentTripControls = false;
+  @Input() currentServiceControls: TemplateRef<unknown> | null = null;
   @ViewChild('mapLayersLegendControl', { static: true }) private template!: TemplateRef<unknown>;
 
   public readonly mapLayerDefinitions = MAP_APP_MAP_LAYERS;

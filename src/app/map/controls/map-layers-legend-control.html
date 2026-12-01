@@ -68,27 +68,40 @@
         </div>
 
         <ng-container *ngIf="this.showCurrentTripControls">
-          <div class="d-flex flex-row map-layer-group-header mt-2">
-            <div class="flex-grow-1">Current Trip</div>
-            <div>
-              <a class="content-collapse align-middle" href="#map_layers_current_trip_body" data-bs-toggle="collapse" aria-expanded="true" aria-controls="map_layers_current_trip_body">
-                <i class="bi bi-plus-circle"></i>
-                <i class="bi bi-dash-circle"></i>
-              </a>
-            </div>
-          </div>
+          <ng-container *ngTemplateOutlet="currentLayerGroup; context: { title: 'Current Trip', panelId: 'map_layers_current_trip_body', content: currentTripControls }"></ng-container>
+        </ng-container>
 
-          <div class="collapse show map-layer-group-body" id="map_layers_current_trip_body">
-            <label class="d-flex gap-1 align-items-center">
-              <input type="checkbox" class="map-style-layer-checkbox align-middle" data-map-layer-id="ojp-trip-leg-label">
-              <span class="layer-text">Leg labels</span>
-            </label>
-          </div>
+        <ng-container *ngIf="this.currentServiceControls as serviceControls">
+          <ng-container *ngTemplateOutlet="currentLayerGroup; context: { title: 'Current Service', panelId: 'map_layers_current_service_body', content: serviceControls }"></ng-container>
         </ng-container>
 
       </div>
     </div>
   </div>
+</ng-template>
+
+<ng-template #currentLayerGroup let-title="title" let-panelId="panelId" let-content="content">
+  <div class="d-flex flex-row map-layer-group-header mt-2">
+    <div class="flex-grow-1">{{ title }}</div>
+    <div>
+      <a class="content-collapse align-middle" [attr.href]="'#' + panelId" data-bs-toggle="collapse"
+        aria-expanded="true" [attr.aria-controls]="panelId">
+        <i class="bi bi-plus-circle"></i>
+        <i class="bi bi-dash-circle"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="collapse show map-layer-group-body" [id]="panelId">
+    <ng-container *ngTemplateOutlet="content"></ng-container>
+  </div>
+</ng-template>
+
+<ng-template #currentTripControls>
+  <label class="d-flex gap-1 align-items-center">
+    <input type="checkbox" class="map-style-layer-checkbox align-middle" data-map-layer-id="ojp-trip-leg-label">
+    <span class="layer-text">Leg labels</span>
+  </label>
 </ng-template>
 
 <ng-template #layerControl let-layer>
