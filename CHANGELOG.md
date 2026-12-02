@@ -4,6 +4,13 @@ OJP-Demo URL: https://opentdatach.github.io/ojp-demo-app/
 
 ----
 
+2.December 2026
+- Updates map appearance - [PR #436](https://github.com/openTdataCH/ojp-demo-app-src/pull/436)
+  - replaced the hidden footer markup with reusable Angular map controls across Journey Search, Station Board, and Trip Info
+  - added a Service route toggle to the Station Board map and moved Trip Info’s default and external LinkProjection toggles into Map Layers.
+  - the Station Board centers on the resolved stop or fits the full search-radius circle without animation
+  - map fitting now accounts for visible controls and skips unnecessary moves when the bounds already fit
+
 30.November 2026
 - Update StationBoard - [PR #435](https://github.com/openTdataCH/ojp-demo-app-src/pull/435)
   - search the Station Board by stop or map point with an adjustable radius - [Station Board: allow to search departures for coords input
