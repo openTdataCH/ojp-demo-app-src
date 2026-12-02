@@ -15,6 +15,7 @@ import { Trip } from '../models/trip/trip';
 import { APP_CONFIG } from '../../config/app-config';
 
 const MAP_DIM_OVERLAY_ID = 'blank-white-background';
+const BASEMAP_OPACITY_SESSION_KEY = 'ojp.basemapOpacity';
 
 export interface IMapBoundsData {
   bounds: mapgl.LngLatBounds
@@ -36,9 +37,12 @@ export class MapService {
   public initialMapCenter: mapgl.LngLat | null
   public initialMapZoom: number | null
 
+  private basemapOpacity: number;
+
   constructor() {
     this.initialMapCenter = null;
     this.initialMapZoom = null;
+    this.basemapOpacity = this.readBasemapOpacity();
   }
 
   public createMap(elementID: string): mapgl.Map {
@@ -86,10 +90,26 @@ export class MapService {
       type: 'background',
       paint: {
         'background-color': '#FFFFFF',
-        'background-opacity': 0,
+        'background-opacity': 1 - this.basemapOpacity,
       },
     });
     map.setPaintProperty(MAP_DIM_OVERLAY_ID, 'background-opacity-transition', { duration: 0 });
+  }
+
+  private readBasemapOpacity(): number {
+    try {
+      const storedOpacity = window.sessionStorage.getItem(BASEMAP_OPACITY_SESSION_KEY);
+      if (storedOpacity !== null) {
+        const opacity = Number(storedOpacity);
+        if (opacity >= 0 && opacity <= 1) {
+          return opacity;
+        }
+      }
+    } catch {
+      // Session storage can be unavailable in embedded pages.
+    }
+
+    return 1;
   }
 
   private hideBaseLayers(map: mapgl.Map) {
@@ -286,11 +306,19 @@ export class MapService {
     map.addControl(scaleControl);
 
     const debugView = debugControl.createView({
+      initialBasemapOpacity: this.basemapOpacity.toString(),
       setBasemap: mapType => {
         this.setBasemap(map, mapType);
       },
       setBasemapOpacity: opacity => {
+        this.basemapOpacity = opacity;
         map.setPaintProperty(MAP_DIM_OVERLAY_ID, 'background-opacity', 1 - opacity);
+
+        try {
+          window.sessionStorage.setItem(BASEMAP_OPACITY_SESSION_KEY, opacity.toString());
+        } catch {
+          // The map still uses the in-memory setting when storage is unavailable.
+        }
       },
     });
     this.addTemplateControl(map, debugView, 'top-left', container => {

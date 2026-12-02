@@ -5,6 +5,7 @@ import mapgl from "maplibre-gl";
 import { MAP_RASTER_LAYERS } from '../../config/constants';
 
 interface MapDebugControlContext {
+  initialBasemapOpacity: string;
   setBasemap: (mapType: string) => void;
   setBasemapOpacity: (opacity: number) => void;
 }
