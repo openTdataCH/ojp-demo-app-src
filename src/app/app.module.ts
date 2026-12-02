@@ -23,6 +23,8 @@ import { JourneyResultsComponent } from './journey/journey-results/journey-resul
 import { JourneyResultRowComponent } from './journey/journey-result-row/journey-result-row.component'
 import { JourneySearchComponent } from './journey/journey-search/journey-search.component';
 import { MapComponent } from './map/map.component';
+import { MapDebugControl } from './map/controls/map-debug-control';
+import { MapLayersLegendControl } from './map/controls/map-layers-legend-control';
 import { ResultTripLegComponent } from './journey/journey-result-row/result-trip-leg/result-trip-leg.component';
 import { SearchFormComponent } from './search-form/search-form.component';
 import { TripInfoResultPopoverComponent } from './journey/journey-result-row/result-trip-leg/trip-info-result-popover/trip-info-result-popover.component';
@@ -65,6 +67,8 @@ export function initLanguage(languageService: LanguageService): () => void {
     JourneyResultRowComponent,
     JourneySearchComponent,
     MapComponent,
+    MapDebugControl,
+    MapLayersLegendControl,
     ResultTripLegComponent,
     SearchFormComponent,
     TripModeTypeComponent,

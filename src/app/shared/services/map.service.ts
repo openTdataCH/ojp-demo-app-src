@@ -1,15 +1,11 @@
-import { Injectable, EventEmitter } from '@angular/core'
+import { EmbeddedViewRef, Injectable, EventEmitter } from '@angular/core'
 
 import mapgl from 'maplibre-gl';
 import type { AnySDK } from 'ojp-sdk';
 
-import { SbbDialog } from '@sbb-esta/angular/dialog';
-
-import { UserTripService } from './user-trip.service';
 import { MapHelpers } from '../../map/helpers/map.helpers'
-import { MapDebugControl } from '../../map/controls/map-debug-control'
-import { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
-import { LanguageService } from './language.service';
+import type { MapDebugControl } from '../../map/controls/map-debug-control';
+import type { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { TripGeoController } from '../controllers/trip-geo-controller';
 import { MAP_HIDDEN_BASE_LAYER_IDS, MAP_RASTER_LAYERS, OJP_VERSION } from '../../config/constants';
 import { OJPHelpers } from '../../helpers/ojp-helpers';
@@ -17,6 +13,9 @@ import { PlaceLocation } from '../models/place/location';
 import { AnyPlace, PlaceBuilder, sortPlaces } from '../models/place/place-builder';
 import { Trip } from '../models/trip/trip';
 import { APP_CONFIG } from '../../config/app-config';
+
+const MAP_DIM_OVERLAY_ID = 'blank-white-background';
+const BASEMAP_OPACITY_SESSION_KEY = 'ojp.basemapOpacity';
 
 export interface IMapBoundsData {
   bounds: mapgl.LngLatBounds
@@ -38,9 +37,12 @@ export class MapService {
   public initialMapCenter: mapgl.LngLat | null
   public initialMapZoom: number | null
 
+  private basemapOpacity: number;
+
   constructor() {
     this.initialMapCenter = null;
     this.initialMapZoom = null;
+    this.basemapOpacity = this.readBasemapOpacity();
   }
 
   public createMap(elementID: string): mapgl.Map {
@@ -61,7 +63,7 @@ export class MapService {
       },
     });
 
-    map.on('load', () => {
+    map.once('style.load', () => {
       this.hideBaseLayers(map);
       this.addBlankBackgroundLayer(map);
     });
@@ -72,9 +74,10 @@ export class MapService {
         map.setZoom(this.initialMapZoom);
       }
     } else {
-      map.fitBounds(mapBounds, {
-        padding: 50,
-        duration: 0,
+      this.zoomToBounds(map, {
+        bounds: mapBounds,
+        padding: { top: 50, right: 50, bottom: 50, left: 50 },
+        disableEase: true,
       });
     }
 
@@ -83,16 +86,30 @@ export class MapService {
 
   private addBlankBackgroundLayer(map: mapgl.Map) {
     map.addLayer({
-      id: 'blank-white-background',
+      id: MAP_DIM_OVERLAY_ID,
       type: 'background',
       paint: {
         'background-color': '#FFFFFF',
-        'background-opacity': 1,
-      },
-      layout: {
-        visibility: 'none',
+        'background-opacity': 1 - this.basemapOpacity,
       },
     });
+    map.setPaintProperty(MAP_DIM_OVERLAY_ID, 'background-opacity-transition', { duration: 0 });
+  }
+
+  private readBasemapOpacity(): number {
+    try {
+      const storedOpacity = window.sessionStorage.getItem(BASEMAP_OPACITY_SESSION_KEY);
+      if (storedOpacity !== null) {
+        const opacity = Number(storedOpacity);
+        if (opacity >= 0 && opacity <= 1) {
+          return opacity;
+        }
+      }
+    } catch {
+      // Session storage can be unavailable in embedded pages.
+    }
+
+    return 1;
   }
 
   private hideBaseLayers(map: mapgl.Map) {
@@ -154,45 +171,110 @@ export class MapService {
   }
 
   public zoomToBounds(map: mapgl.Map, mapData: IMapBoundsData) {
-    const newBounds = mapData.bounds;
-
-    const minDistanceM = 20
-    const hasSmallBBOX = newBounds.getSouthWest().distanceTo(newBounds.getNorthEast()) < minDistanceM
-    if (hasSmallBBOX) {
-      map.jumpTo({
-        center: newBounds.getCenter(),
-        zoom: 16
-      });
-
-      return;
-    }
-
-    const padding = mapData.padding ?? {
-      left: 50,
-      top: 170,
-      right: 50,
-      bottom: 100,
+    const bounds = mapData.bounds;
+    const margins = mapData.padding ?? {
+      top: 50,
+      right: 24,
+      bottom: 24,
+      left: 24,
     };
-    
-    const onlyIfOutside = mapData.onlyIfOutside ?? false;
-    const mapBounds = map.getBounds();
-    if (onlyIfOutside && mapBounds) {
+    const padding = this.getFitBoundsPadding(map, margins);
 
-      const isInside = MapHelpers.areBoundsInsideOtherBounds(newBounds, mapBounds);
-      if (isInside) {
+    if (mapData.onlyIfOutside) {
+      if (this.areBoundsInsideFitArea(map, bounds, padding)) {
         return;
       }
     }
 
-    const easingOptions: mapgl.FitBoundsOptions = {
-      padding: padding,
-    };
-
-    if (mapData.disableEase) {
-      easingOptions.duration = 0;
+    const options: mapgl.FitBoundsOptions = { padding };
+    const minDistanceM = 20;
+    const hasSmallBBOX = bounds.getSouthWest().distanceTo(bounds.getNorthEast()) < minDistanceM;
+    if (hasSmallBBOX) {
+      options.maxZoom = 16;
+      options.bearing = map.getBearing();
+      options.duration = 0;
+    } else if (mapData.disableEase) {
+      options.duration = 0;
     }
 
-    map.fitBounds(newBounds, easingOptions);
+    map.fitBounds(bounds, options);
+  }
+
+  private getFitBoundsPadding(map: mapgl.Map, margins: mapgl.PaddingOptions): mapgl.PaddingOptions {
+    const canvas = map.getCanvas().getBoundingClientRect();
+    const container = map.getContainer();
+    const padding = Object.assign({}, margins);
+
+    const topLeft = this.getControlBounds(container, 'top-left');
+    if (topLeft !== null) {
+      padding.top += Math.max(0, Math.ceil(topLeft.bottom - canvas.top));
+    }
+
+    const bottomPositions: mapgl.ControlPosition[] = ['bottom-left', 'bottom-right'];
+    for (const position of bottomPositions) {
+      const controls = this.getControlBounds(container, position);
+      if (controls !== null) {
+        const bottomInset = Math.ceil(canvas.bottom - controls.top) + margins.bottom;
+        padding.bottom = Math.max(padding.bottom, bottomInset);
+      }
+    }
+
+    const topRight = this.getControlBounds(container, 'top-right');
+    if (topRight !== null) {
+      const topInset = Math.ceil(topRight.bottom - canvas.top) + margins.top;
+      if (topInset > padding.top) {
+        const rightInset = Math.ceil(canvas.right - topRight.left) + margins.right;
+        if (padding.left + rightInset < canvas.width) {
+          padding.right = Math.max(padding.right, rightInset);
+        } else {
+          padding.top = topInset;
+        }
+      }
+    }
+
+    if (padding.left + padding.right < canvas.width && padding.top + padding.bottom < canvas.height) {
+      return padding;
+    }
+
+    // A small canvas may have no usable rectangle between the controls.
+    const horizontalMargin = Math.floor(canvas.width / 4);
+    const verticalMargin = Math.floor(canvas.height / 4);
+    const fallbackPadding = {
+      top: Math.min(margins.top, verticalMargin),
+      right: Math.min(margins.right, horizontalMargin),
+      bottom: Math.min(margins.bottom, verticalMargin),
+      left: Math.min(margins.left, horizontalMargin),
+    };
+    return fallbackPadding;
+  }
+
+  private getControlBounds(container: HTMLElement, position: mapgl.ControlPosition): DOMRect | null {
+    const controls = container.querySelector('.maplibregl-ctrl-' + position);
+    if (controls === null) {
+      return null;
+    }
+
+    const bounds = controls.getBoundingClientRect();
+    if (bounds.width === 0 || bounds.height === 0) {
+      return null;
+    }
+
+    return bounds;
+  }
+
+  private areBoundsInsideFitArea(map: mapgl.Map, bounds: mapgl.LngLatBounds, padding: mapgl.PaddingOptions): boolean {
+    const canvas = map.getCanvas();
+    const right = canvas.clientWidth - padding.right;
+    const bottom = canvas.clientHeight - padding.bottom;
+    const corners = [bounds.getNorthWest(), bounds.getNorthEast(), bounds.getSouthEast(), bounds.getSouthWest()];
+    for (const corner of corners) {
+      const point = map.project(corner);
+      if (point.x < padding.left || point.x > right || point.y < padding.top || point.y > bottom) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   public zoomToLocation(map: mapgl.Map, mapData: IMapLocationZoomData) {
@@ -202,7 +284,15 @@ export class MapService {
     });
   }
 
-  public addControls(map: mapgl.Map, debugXmlPopover: SbbDialog, userTripService: UserTripService, languageService: LanguageService) {
+  public addControls(
+    map: mapgl.Map,
+    debugControl: MapDebugControl,
+    layersLegendControl: MapLayersLegendControl,
+  ) {
+    if (debugControl.isDestroyed || layersLegendControl.isDestroyed) {
+      return;
+    }
+
     const navigationControl = new mapgl.NavigationControl({
       showCompass: false,
       visualizePitch: false
@@ -215,23 +305,59 @@ export class MapService {
     });
     map.addControl(scaleControl);
 
-    const debugControl = new MapDebugControl(map);
-    map.addControl(debugControl, 'top-left');
+    const debugView = debugControl.createView({
+      initialBasemapOpacity: this.basemapOpacity.toString(),
+      setBasemap: mapType => {
+        this.setBasemap(map, mapType);
+      },
+      setBasemapOpacity: opacity => {
+        this.basemapOpacity = opacity;
+        map.setPaintProperty(MAP_DIM_OVERLAY_ID, 'background-opacity', 1 - opacity);
 
-    // The map type select is added via innerHTML, so Angular change binding is unavailable here.
-    const select = document.getElementById('mapTypeSelect') as HTMLSelectElement;
-    if (select) {
-      const onMapTypeChanged = () => {
-        this.mapTypeChanged(map, select.value);
-      };
-      select.addEventListener('change', onMapTypeChanged);
-      map.once('remove', () => {
-        select.removeEventListener('change', onMapTypeChanged);
-      });
-    }
+        try {
+          window.sessionStorage.setItem(BASEMAP_OPACITY_SESSION_KEY, opacity.toString());
+        } catch {
+          // The map still uses the in-memory setting when storage is unavailable.
+        }
+      },
+    });
+    this.addTemplateControl(map, debugView, 'top-left', container => {
+      return debugControl.connect(container, map);
+    });
 
-    const mapLayersLegendControl = new MapLayersLegendControl(map, debugXmlPopover, userTripService, languageService);
-    map.addControl(mapLayersLegendControl, 'top-right');
+    this.addTemplateControl(map, layersLegendControl.createView(), 'top-right', container => {
+      return layersLegendControl.connect(container, map);
+    });
+  }
+
+  public addTemplateControl<Context>(
+    map: mapgl.Map,
+    view: EmbeddedViewRef<Context>,
+    position: mapgl.ControlPosition,
+    connect?: (container: HTMLElement) => () => void,
+  ): void {
+    view.detectChanges();
+    const container = view.rootNodes[0] as HTMLElement;
+    const disconnect = connect?.(container);
+    let removingControl = false;
+    const control: mapgl.IControl = {
+      onAdd: () => container,
+      onRemove: () => {
+        removingControl = true;
+        if (!view.destroyed) {
+          view.destroy();
+        }
+      },
+    };
+    view.onDestroy(() => {
+      disconnect?.();
+      container.remove();
+      // Angular can destroy the view before MapLibre removes the control.
+      if (!removingControl && map.hasControl(control)) {
+        map.removeControl(control);
+      }
+    });
+    map.addControl(control, position);
   }
 
   public addRasterLayers(map: mapgl.Map) {
@@ -264,17 +390,12 @@ export class MapService {
           visibility: 'none',
         },
       };
-      map.addLayer(layer, rasterLayerDef.beforeLayerId);
+      const beforeLayerId = rasterLayerDef.beforeLayerId ?? MAP_DIM_OVERLAY_ID;
+      map.addLayer(layer, beforeLayerId);
     });
   }
 
-  private mapTypeChanged(map: mapgl.Map, mapTypeS: string) {
-    let blankBackgroundVisibility: 'visible' | 'none' = 'none';
-    if (mapTypeS === 'blank-white') {
-      blankBackgroundVisibility = 'visible';
-    }
-    map.setLayoutProperty('blank-white-background', 'visibility', blankBackgroundVisibility);
-
+  private setBasemap(map: mapgl.Map, mapType: string): void {
     MAP_RASTER_LAYERS.forEach(rasterLayerDef => {
       if (map.getLayer(rasterLayerDef.id) === undefined) {
         console.error(
@@ -284,8 +405,11 @@ export class MapService {
         return;
       }
 
-      const isVisible = mapTypeS !== 'default' && rasterLayerDef.id === mapTypeS;
-      map.setLayoutProperty(rasterLayerDef.id, 'visibility', isVisible ? 'visible' : 'none');
+      let rasterVisibility: 'visible' | 'none' = 'none';
+      if (rasterLayerDef.id === mapType) {
+        rasterVisibility = 'visible';
+      }
+      map.setLayoutProperty(rasterLayerDef.id, 'visibility', rasterVisibility);
     });
   }
 }

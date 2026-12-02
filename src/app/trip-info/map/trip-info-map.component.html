@@ -1,1 +1,28 @@
 <div class="map_wrapper h-100" id="map_canvas_trip_info"></div>
+<map-debug-control></map-debug-control>
+<map-layers-legend-control
+  [currentServiceControls]="this.showLinkProjectionControls ? linkProjectionControls : null"
+></map-layers-legend-control>
+
+<ng-template #linkProjectionControls>
+  <div class="link-projection-controls d-flex flex-column gap-2">
+    <label class="d-flex align-items-center gap-2">
+      <input #defaultLinkProjection type="checkbox"
+        [checked]="this.tripInfoService.defaultLinkProjectionVisible"
+        (change)="onDefaultLinkProjectionChanged(defaultLinkProjection.checked)" />
+      <svg class="link-projection-symbol default-projection-symbol" viewBox="0 0 32 20" aria-hidden="true" focusable="false">
+        <polyline points="2,17 11,3 21,17 30,3" />
+      </svg>
+      <span>Default LinkProjection</span>
+    </label>
+    <label class="d-flex align-items-center gap-2">
+      <input #externalLinkProjection type="checkbox"
+        [checked]="this.tripInfoService.externalLinkProjectionVisible"
+        (change)="onExternalLinkProjectionChanged(externalLinkProjection.checked)" />
+      <svg class="link-projection-symbol external-projection-symbol" viewBox="0 0 32 20" aria-hidden="true" focusable="false">
+        <polyline points="2,17 11,3 21,17 30,3" />
+      </svg>
+      <span>External LinkProjection</span>
+    </label>
+  </div>
+</ng-template>

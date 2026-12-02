@@ -19,6 +19,7 @@ export type StationBoardData = {
 @Injectable( {providedIn: 'root'} )
 export class StationBoardService {
     public searchPlaceUpdated = new BehaviorSubject<StationBoardSearchPlace | null>(null);
+    public searchPlaceCenterRequested = new EventEmitter<StationBoardSearchPlace>();
     public searchRadiusUpdated = new BehaviorSubject<number | null>(null);
     public searchRadiusDragEnded = new EventEmitter<void>();
     public stationBoardDataUpdated = new EventEmitter<StationBoardData>();

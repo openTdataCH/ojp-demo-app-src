@@ -1,7 +1,5 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
-
-import { SbbDialog } from "@sbb-esta/angular/dialog";
 
 import mapgl from 'maplibre-gl'
 
@@ -9,6 +7,8 @@ import { IMapBoundsData, MapService } from '../shared/services/map.service';
 import { UserTripService } from '../shared/services/user-trip.service';
 
 import { TripRenderController } from './controllers/trip-render-controller';
+import { MapDebugControl } from './controls/map-debug-control';
+import { MapLayersLegendControl } from './controls/map-layers-legend-control';
 import { LanguageService } from '../shared/services/language.service';
 import { PlaceLocation } from '../shared/models/place/location';
 import { AnyPlace } from '../shared/models/place/place-builder';
@@ -20,6 +20,9 @@ import { JourneyPointType } from '../shared/types/_all';
   styleUrls: ['./map.component.scss']
 })
 export class MapComponent implements OnInit, AfterViewInit {
+  @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
+  @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
+
   public mapLoadingPromise: Promise<mapgl.Map> | null;
 
   private fromMarker: mapgl.Marker;
@@ -36,7 +39,6 @@ export class MapComponent implements OnInit, AfterViewInit {
     private userTripService: UserTripService,
     private languageService: LanguageService,
     private mapService: MapService,
-    private debugXmlPopover: SbbDialog,
   ) {
     // Dummy initialize the markers, re-init them in the loop below
     this.fromMarker = new mapgl.Marker();
@@ -190,7 +192,7 @@ export class MapComponent implements OnInit, AfterViewInit {
   }
 
   private onMapLoad(map: mapgl.Map) {
-    this.mapService.addControls(map, this.debugXmlPopover, this.userTripService, this.languageService);
+    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl);
 
     map.on('contextmenu', (ev: mapgl.MapMouseEvent) => {
       this.showPickupPopup(map, ev.lngLat);

@@ -3,7 +3,7 @@ import { RasterLayerType } from '../shared/types/_all';
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
-import { POI_Restriction } from '../shared/models/place/poi';
+import { POI_Restriction, RestrictionPoiOSMTag } from '../shared/models/place/poi';
 
 type DEBUG_LEVEL_Type = 'DEBUG' | 'PROD'
 export const DEBUG_LEVEL: DEBUG_LEVEL_Type = (() => {
@@ -71,7 +71,7 @@ export interface AppMapLayerOptions {
 export const MAP_APP_MAP_LAYERS: Record<string, AppMapLayerOptions> = {
   'stops': {
     LIR_Restriction_Type: 'stop',
-    minZoom: 11,
+    minZoom: 10,
     layer_ids: [
       'stops-circle',
       'stops-label',
@@ -191,6 +191,50 @@ export const MAP_APP_MAP_LAYERS: Record<string, AppMapLayerOptions> = {
     click_layer_ids: 'SAME_AS_LAYER_IDS',
   },
 }
+
+interface MapLegendLayer {
+  layerKey: string;
+  caption: string;
+  checkedByDefault?: boolean;
+  debugOnly?: boolean;
+}
+
+export const MAP_LEGEND_LAYERS: {
+  ojp: MapLegendLayer[];
+  sharedMobility: MapLegendLayer[];
+  otherPois: {
+    layerKey: string;
+    caption: string;
+    categories: { tag: RestrictionPoiOSMTag; caption: string }[];
+  };
+} = {
+  ojp: [
+    { layerKey: 'stops', caption: 'Stops', checkedByDefault: true },
+    { layerKey: 'addresses', caption: 'Addresses' },
+    { layerKey: 'topographic_places', caption: 'Topographic Places', debugOnly: true },
+  ],
+  sharedMobility: [
+    { layerKey: 'sharing_cars', caption: 'Shared Cars' },
+    { layerKey: 'sharing_bicycles', caption: 'Shared Bicycles' },
+    { layerKey: 'sharing_scooters', caption: 'Shared Scooters' },
+    { layerKey: 'charging_stations', caption: 'Charging Stations' },
+  ],
+  otherPois: {
+    layerKey: 'pois-ALL',
+    caption: 'Other POIs',
+    categories: [
+      { tag: 'service', caption: 'Service' },
+      { tag: 'shopping', caption: 'Shopping' },
+      { tag: 'leisure', caption: 'Leisure' },
+      { tag: 'catering', caption: 'Catering' },
+      { tag: 'public', caption: 'Public' },
+      { tag: 'parkride', caption: 'Parkride' },
+      { tag: 'accommodation', caption: 'Accommodation' },
+      { tag: 'sbb_services', caption: 'SBB Services' },
+      { tag: 'other', caption: 'Other' },
+    ],
+  },
+};
 
 export const MAP_RASTER_LAYERS: RasterLayerType[] = [
   {

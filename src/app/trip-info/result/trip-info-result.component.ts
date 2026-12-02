@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { SbbIconRegistry } from '@sbb-esta/angular/icon';
@@ -48,10 +48,9 @@ interface PageModel {
 })
 export class TripInfoResultComponent implements OnInit, AfterViewInit {
   public model: PageModel;
-  @Input() public showLinkProjectionControls = FLAG_USE_2nd_SHAPE_PROVIDER;
 
   constructor(
-    public tripInfoService: TripInfoService, 
+    private tripInfoService: TripInfoService,
     private userTripService: UserTripService, 
     private cdr: ChangeDetectorRef, 
     private iconRegistry: SbbIconRegistry, 
@@ -138,16 +137,6 @@ export class TripInfoResultComponent implements OnInit, AfterViewInit {
     this.model.isCancelled = service.cancelled ?? false;
     this.model.isUnplanned = service.unplanned ?? false;
     this.model.hasDeviation = service.deviation ?? false;
-  }
-
-  public onDefaultLinkProjectionChanged(visible: boolean) {
-    this.tripInfoService.defaultLinkProjectionVisible = visible;
-    this.tripInfoService.linkProjectionVisibilityUpdated.emit();
-  }
-
-  public onExternalLinkProjectionChanged(visible: boolean) {
-    this.tripInfoService.externalLinkProjectionVisible = visible;
-    this.tripInfoService.linkProjectionVisibilityUpdated.emit();
   }
 
   public onLocationSelected(locationData: LegStopPointData) {

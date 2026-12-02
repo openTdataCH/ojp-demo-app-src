@@ -1,0 +1,37 @@
+<ng-template #mapDebugControl let-setBasemap="setBasemap" let-setBasemapOpacity="setBasemapOpacity"
+  let-initialBasemapOpacity="initialBasemapOpacity">
+  <div class="maplibregl-ctrl d-flex flex-column gap-2 pe-none">
+    <div class="maplibregl-ctrl-group map-control pe-auto">
+      <div class="d-flex gap-2 align-items-center">
+        <div class="fw-bold">Map:</div>
+        <select #mapType class="form-select form-select-sm" (change)="setBasemap(mapType.value)">
+          <option value="default">Default</option>
+          <ng-container *ngFor="let rasterLayerDef of this.rasterLayers">
+            <option value="{{ rasterLayerDef.id }}">{{ rasterLayerDef.caption }}</option>
+          </ng-container>
+        </select>
+      </div>
+      <div class="d-flex gap-1">
+        <div class="fw-bold">Zoom:</div>
+        <div data-map-debug-zoom>n/a</div>
+      </div>
+      <div class="d-flex gap-1">
+        <div class="fw-bold">Center:</div>
+        <div data-map-debug-center>n/a</div>
+      </div>
+    </div>
+
+    <label class="maplibregl-ctrl-group map-control d-flex flex-column gap-1 mb-0 pe-auto">
+      <span class="d-flex align-items-center gap-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none" />
+        </svg>
+        Background map
+      </span>
+      <input #basemapOpacity type="range" class="form-range" min="0" max="1" step="0.1" [value]="initialBasemapOpacity"
+        (input)="setBasemapOpacity(basemapOpacity.valueAsNumber)">
+    </label>
+  </div>
+</ng-template>
