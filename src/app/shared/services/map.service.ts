@@ -14,6 +14,8 @@ import { AnyPlace, PlaceBuilder, sortPlaces } from '../models/place/place-builde
 import { Trip } from '../models/trip/trip';
 import { APP_CONFIG } from '../../config/app-config';
 
+const MAP_DIM_OVERLAY_ID = 'blank-white-background';
+
 export interface IMapBoundsData {
   bounds: mapgl.LngLatBounds
   onlyIfOutside?: boolean | null
@@ -80,16 +82,14 @@ export class MapService {
 
   private addBlankBackgroundLayer(map: mapgl.Map) {
     map.addLayer({
-      id: 'blank-white-background',
+      id: MAP_DIM_OVERLAY_ID,
       type: 'background',
       paint: {
         'background-color': '#FFFFFF',
-        'background-opacity': 0.75,
-      },
-      layout: {
-        visibility: 'none',
+        'background-opacity': 0,
       },
     });
+    map.setPaintProperty(MAP_DIM_OVERLAY_ID, 'background-opacity-transition', { duration: 0 });
   }
 
   private hideBaseLayers(map: mapgl.Map) {
@@ -285,8 +285,13 @@ export class MapService {
     });
     map.addControl(scaleControl);
 
-    const debugView = debugControl.createView((mapType, dimmed) => {
-      this.setBasemap(map, mapType, dimmed);
+    const debugView = debugControl.createView({
+      setBasemap: mapType => {
+        this.setBasemap(map, mapType);
+      },
+      setBasemapOpacity: opacity => {
+        map.setPaintProperty(MAP_DIM_OVERLAY_ID, 'background-opacity', 1 - opacity);
+      },
     });
     this.addTemplateControl(map, debugView, 'top-left', container => {
       return debugControl.connect(container, map);
@@ -357,17 +362,12 @@ export class MapService {
           visibility: 'none',
         },
       };
-      map.addLayer(layer, rasterLayerDef.beforeLayerId);
+      const beforeLayerId = rasterLayerDef.beforeLayerId ?? MAP_DIM_OVERLAY_ID;
+      map.addLayer(layer, beforeLayerId);
     });
   }
 
-  private setBasemap(map: mapgl.Map, mapType: string, dimmed: boolean): void {
-    let blankBackgroundVisibility: 'visible' | 'none' = 'none';
-    if (dimmed) {
-      blankBackgroundVisibility = 'visible';
-    }
-    map.setLayoutProperty('blank-white-background', 'visibility', blankBackgroundVisibility);
-
+  private setBasemap(map: mapgl.Map, mapType: string): void {
     MAP_RASTER_LAYERS.forEach(rasterLayerDef => {
       if (map.getLayer(rasterLayerDef.id) === undefined) {
         console.error(
@@ -378,10 +378,8 @@ export class MapService {
       }
 
       let rasterVisibility: 'visible' | 'none' = 'none';
-      if (!dimmed) {
-        if (rasterLayerDef.id === mapType) {
-          rasterVisibility = 'visible';
-        }
+      if (rasterLayerDef.id === mapType) {
+        rasterVisibility = 'visible';
       }
       map.setLayoutProperty(rasterLayerDef.id, 'visibility', rasterVisibility);
     });
