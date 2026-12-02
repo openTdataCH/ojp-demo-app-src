@@ -146,7 +146,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
 
     this.stopEventServiceRenderer = new StopEventServiceRenderer(map, {
       lineColor: this.serviceRouteColor,
-      previousLineOpacity: 0.6,
+      previousLineOpacity: 0.5,
       lineCasing: { color: '#FFFFFF', width: 6 },
     });
     this.addRadiusLayers(map);
