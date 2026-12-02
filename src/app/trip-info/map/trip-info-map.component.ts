@@ -45,14 +45,13 @@ export class TripInfoMapComponent implements OnInit {
     })
 
     this.tripInfoService.tripInfoResultUpdated.subscribe(tripInfoResult => {
-      // Wait for the map to load
       this.mapLoadingPromise?.then(map => {
         if (tripInfoResult === null) {
           this.journeyServiceRenderer?.resetStopEventLayers();
           this.externalJourneyServiceRenderer?.resetStopEventLayers();
         } else {
           this.journeyServiceRenderer?.drawTripInfoResult(tripInfoResult);
-          this.zoomToJourneyService();
+          this.zoomToJourneyService(map);
         }
       });
     })
@@ -91,15 +90,15 @@ export class TripInfoMapComponent implements OnInit {
   private initMap() {
     const map = this.mapService.createMap('map_canvas_trip_info');
     
-    this.mapLoadingPromise = new Promise<mapgl.Map>((resolve, reject) => {
-      map.on('load', ev => {
+    this.mapLoadingPromise = new Promise<mapgl.Map>(resolve => {
+      map.once('style.load', () => {
+        this.onMapStyleReady(map);
         resolve(map);
-        this.onMapLoad(map);
       });
     });
   }
 
-  private zoomToJourneyService() {
+  private zoomToJourneyService(map: mapgl.Map) {
     const geojsonFeatures = this.journeyServiceRenderer?.geojsonFeatures ?? [];
     if (geojsonFeatures.length < 2) {
       return;
@@ -113,13 +112,13 @@ export class TripInfoMapComponent implements OnInit {
     }
 
     const bounds = new mapgl.LngLatBounds(bbox.asFeatureBBOX());
-    const mapData = {
-      bounds: bounds,
-    }
-    this.mapService.newMapBoundsRequested.emit(mapData);
+    this.mapService.zoomToBounds(map, {
+      bounds,
+      disableEase: true,
+    });
   }
 
-  private onMapLoad(map: mapgl.Map) {
+  private onMapStyleReady(map: mapgl.Map) {
     this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl);
 
     this.addMapListeners(map);

@@ -292,7 +292,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     this.stationBoardService.searchPlaceUpdated.next(place);
 
     if (centerMap) {
-      this.mapService.tryToCenterAndZoomToPlace(place);
+      this.stationBoardService.searchPlaceCenterRequested.emit(place);
     }
 
     this.updateHeaderText();

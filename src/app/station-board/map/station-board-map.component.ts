@@ -76,13 +76,21 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     this.initMap()
 
     const mapCenterAndZoomRequested = this.mapService.newMapCenterAndZoomRequested.subscribe(mapData => {
-      this.mapLoadingPromise?.then(map => {
-        if (!this.mapSubscriptions.closed) {
-          this.mapService.zoomToLocation(map, mapData);
-        }
-      });
+      if (this.map !== null) {
+        this.map.jumpTo({
+          center: mapData.lnglat,
+          zoom: mapData.zoom,
+        });
+      }
     });
     this.mapSubscriptions.add(mapCenterAndZoomRequested);
+
+    const searchPlaceCenterRequested = this.stationBoardService.searchPlaceCenterRequested.subscribe(searchPlace => {
+      if (this.map !== null) {
+        this._centerOnSearchPlace(this.map, searchPlace);
+      }
+    });
+    this.mapSubscriptions.add(searchPlaceCenterRequested);
 
     const entrySelected = this.stationBoardService.stationBoardEntrySelected.subscribe(stopEvent => {
       this.entrySelectionId += 1;
@@ -157,8 +165,24 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
 
     const initialPlace = this.stationBoardService.searchPlaceUpdated.value;
     if (initialPlace instanceof PlaceLocation) {
-      this.mapService.tryToCenterAndZoomToPlace(initialPlace);
+      this._centerOnSearchPlace(map, initialPlace);
     }
+  }
+
+  private _centerOnSearchPlace(map: mapgl.Map, searchPlace: StationBoardSearchPlace): void {
+    const center = searchPlace.geoPosition.asLngLat();
+    const radius = this.stationBoardService.searchRadiusUpdated.value;
+    if (radius === null) {
+      map.jumpTo({ center, zoom: 16 });
+      return;
+    }
+
+    const bounds = new mapgl.LngLatBounds();
+    const coordinates = this._getRadiusCircleCoordinates(center, radius);
+    for (const coordinate of coordinates) {
+      bounds.extend(coordinate);
+    }
+    this.mapService.zoomToBounds(map, { bounds, disableEase: true });
   }
 
   public setServiceRouteVisible(visible: boolean): void {
@@ -199,28 +223,8 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     };
 
     if (searchPlace !== null && radius !== null) {
-      const earthRadius = 6371000;
-      const angularRadius = radius / earthRadius;
-      const centerLatitude = searchPlace.geoPosition.latitude * Math.PI / 180;
-      const centerLongitude = searchPlace.geoPosition.longitude * Math.PI / 180;
-      const coordinates: number[][] = [];
-      const pointCount = 64;
-
-      for (let index = 0; index < pointCount; index += 1) {
-        const bearing = index * 2 * Math.PI / pointCount;
-        const latitude = Math.asin(
-          Math.sin(centerLatitude) * Math.cos(angularRadius)
-          + Math.cos(centerLatitude) * Math.sin(angularRadius) * Math.cos(bearing)
-        );
-        const longitude = centerLongitude + Math.atan2(
-          Math.sin(bearing) * Math.sin(angularRadius) * Math.cos(centerLatitude),
-          Math.cos(angularRadius) - Math.sin(centerLatitude) * Math.sin(latitude)
-        );
-
-        coordinates.push([longitude * 180 / Math.PI, latitude * 180 / Math.PI]);
-      }
-
-      coordinates.push(coordinates[0]);
+      const center = searchPlace.geoPosition.asLngLat();
+      const coordinates = this._getRadiusCircleCoordinates(center, radius);
       data.features.push({
         type: 'Feature',
         properties: {},
@@ -234,6 +238,32 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
     const source = map.getSource('station-board-radius') as mapgl.GeoJSONSource;
     source.setData(data);
     this._updateRadiusHandle(map, searchPlace, radius);
+  }
+
+  private _getRadiusCircleCoordinates(center: [number, number], radius: number): [number, number][] {
+    const earthRadius = 6371000;
+    const angularRadius = radius / earthRadius;
+    const centerLatitude = center[1] * Math.PI / 180;
+    const centerLongitude = center[0] * Math.PI / 180;
+    const coordinates: [number, number][] = [];
+    const pointCount = 64;
+
+    for (let index = 0; index < pointCount; index += 1) {
+      const bearing = index * 2 * Math.PI / pointCount;
+      const latitude = Math.asin(
+        Math.sin(centerLatitude) * Math.cos(angularRadius)
+        + Math.cos(centerLatitude) * Math.sin(angularRadius) * Math.cos(bearing)
+      );
+      const longitude = centerLongitude + Math.atan2(
+        Math.sin(bearing) * Math.sin(angularRadius) * Math.cos(centerLatitude),
+        Math.cos(angularRadius) - Math.sin(centerLatitude) * Math.sin(latitude)
+      );
+
+      coordinates.push([longitude * 180 / Math.PI, latitude * 180 / Math.PI]);
+    }
+
+    coordinates.push(coordinates[0]);
+    return coordinates;
   }
 
   private _updateRadiusHandle(map: mapgl.Map, searchPlace: StationBoardSearchPlace | null, radius: number | null): void {
