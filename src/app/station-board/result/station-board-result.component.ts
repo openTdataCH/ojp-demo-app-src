@@ -349,8 +349,8 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
   public loadTripInfoResultPopover(journeyRef: string) {
     const dialogRef = this.tripInfoResultPopover.open(TripInfoResultPopoverComponent, {
       position: { top: '20px' },
-      // width: '50vw',
-      // height: '90vh',
+      width: '50vw',
+      height: '90vh',
     });
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as TripInfoResultPopoverComponent;
