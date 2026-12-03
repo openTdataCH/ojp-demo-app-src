@@ -19,6 +19,8 @@ export interface LegStopPointData {
   geoPosition: OJP.GeoPosition | null,
 
   isNotServicedStop: boolean,
+  isNoBoardingAtStop: boolean,
+  isNoAlightingAtStop: boolean,
 
   occupancy: {
     firstClassIcon: string | null,
