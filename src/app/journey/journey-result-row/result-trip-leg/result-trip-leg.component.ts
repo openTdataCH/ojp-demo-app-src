@@ -11,6 +11,7 @@ import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
 import { DEBUG_LEVEL, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION } from '../../../config/constants';
+import { getDialogConfig } from '../../../config/dialog-config';
 
 import { MapLegLineTypeColor } from '../../../config/map-colors';
 import { OJPHelpers, ServiceAttributeRenderModel } from '../../../helpers/ojp-helpers';
@@ -785,14 +786,9 @@ export class ResultTripLegComponent implements OnInit {
       return;
     }
 
-    const dialogRef = this.popover.open(TripInfoResultPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-      maxWidth: '700px',
-    });
+    const dialogRef = this.popover.open(TripInfoResultPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
-      const popover = dialogRef.componentInstance as TripInfoResultPopoverComponent;
+      const popover = dialogRef.componentInstance;
       popover.fetchJourneyRef(journeyRef, this.userTripService.departureDate);
     });
   }
@@ -820,11 +816,7 @@ export class ResultTripLegComponent implements OnInit {
       return;
     }
 
-    const dialogRef = this.popover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.popover.open(DebugXmlPopoverComponent, getDialogConfig());
 
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as DebugXmlPopoverComponent
@@ -838,11 +830,7 @@ export class ResultTripLegComponent implements OnInit {
       return;
     }
 
-    const dialogRef = this.popover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.popover.open(DebugXmlPopoverComponent, getDialogConfig());
 
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;
