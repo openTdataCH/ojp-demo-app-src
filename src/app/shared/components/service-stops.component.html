@@ -38,6 +38,8 @@
                 </div>
               </ng-container>
             </div>
+            <div *ngIf="stopPointData.isNoBoardingAtStop" class="stop-restriction small ps-1">No boarding</div>
+            <div *ngIf="stopPointData.isNoAlightingAtStop" class="stop-restriction small ps-1">No alighting</div>
           </div>
 
           <div *ngIf="stopPointData.platformText !== null" class="d-flex gap-2">
