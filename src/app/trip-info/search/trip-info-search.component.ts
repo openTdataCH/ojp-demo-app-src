@@ -9,6 +9,7 @@ import { SbbNotificationToast } from '@sbb-esta/angular/notification-toast';
 import * as OJP from 'ojp-sdk';
 
 import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
+import { getDialogConfig } from '../../config/dialog-config';
 
 import { UserTripService } from '../../shared/services/user-trip.service';
 import { TripInfoService } from '../trip-info.service';
@@ -276,11 +277,7 @@ export class TripInfoSearchComponent implements OnInit {
   }
 
   public showRequestXmlPopover() {
-    const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       if (this.currentRequestInfo) {
         const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;
@@ -308,9 +305,7 @@ export class TripInfoSearchComponent implements OnInit {
   }
 
   public loadCustomXMLPopover() {
-    const dialogRef = this.customXmlPopover.open(CustomTripInfoXMLPopoverComponent, {
-      position: { top: '20px' },
-    });
+    const dialogRef = this.customXmlPopover.open(CustomTripInfoXMLPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       this.notificationToast.dismiss();
 

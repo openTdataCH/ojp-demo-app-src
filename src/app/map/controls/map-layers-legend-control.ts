@@ -11,6 +11,7 @@ import { AppMapLayer } from "../app-map-layer/app-map-layer";
 import { AppMapLayerFactory } from "../app-map-layer/app-map-layer/app-map-layer-factory";
 
 import { AppMapLayerOptions, DEBUG_LEVEL, MAP_APP_MAP_LAYERS, MAP_LEGEND_LAYERS } from "../../config/constants";
+import { getDialogConfig } from "../../config/dialog-config";
 import { RestrictionPoiOSMTag } from "../../shared/models/place/poi";
 
 interface LayerData {
@@ -171,11 +172,7 @@ export class MapLayersLegendControl implements OnDestroy {
         return;
       }
 
-      const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, {
-        position: { top: '20px' },
-        width: '50vw',
-        height: '90vh',
-      });
+      const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, getDialogConfig());
       dialogRef.afterOpened().subscribe(() => {
         const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;
         popover.updateRequestData(lastOJPRequest.requestInfo);

@@ -210,6 +210,8 @@ export class StopPointHelpers {
     stopPointData.geoPosition = stopPoint.place?.geoPosition ?? null;
 
     stopPointData.isNotServicedStop = stopPoint.isNotServicedStop === true;
+    stopPointData.isNoBoardingAtStop = stopPoint.isNoBoardingAtStop === true;
+    stopPointData.isNoAlightingAtStop = stopPoint.isNoAlightingAtStop === true;
 
     stopPointData.occupancy = {
       firstClassIcon: StopPointHelpers.computeOccupancyLevelIcon(stopPoint.mapFareClassOccupancy, 'firstClass'),

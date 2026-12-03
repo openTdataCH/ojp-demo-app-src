@@ -13,6 +13,7 @@ import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
 import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
+import { getDialogConfig } from '../../config/dialog-config';
 
 import { OJPHelpers } from '../../helpers/ojp-helpers';
 
@@ -887,11 +888,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   public showRequestXmlPopover() {
-    const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.debugXmlPopover.open(DebugXmlPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       if (this.currentRequestInfo) {
         const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;
@@ -943,10 +940,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   public async loadCustomXMLPopover() {
-    const dialogRef = this.customXmlPopover.open(CustomStopEventXMLPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-    });
+    const dialogRef = this.customXmlPopover.open(CustomStopEventXMLPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       this.notificationToast.dismiss();
 
@@ -1017,9 +1011,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   public loadEmbedHTMLPopover() {
-    const dialogRef = this.embedHTMLPopover.open(EmbedStationBoardPopoverComponent, {
-      position: { top: '20px' },
-    });
+    const dialogRef = this.embedHTMLPopover.open(EmbedStationBoardPopoverComponent, getDialogConfig());
 
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as EmbedStationBoardPopoverComponent;

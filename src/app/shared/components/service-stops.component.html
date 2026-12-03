@@ -38,16 +38,20 @@
                 </div>
               </ng-container>
             </div>
+            <div *ngIf="stopPointData.isNoBoardingAtStop" class="stop-restriction small ps-1">No boarding</div>
+            <div *ngIf="stopPointData.isNoAlightingAtStop" class="stop-restriction small ps-1">No alighting</div>
           </div>
 
-          <div *ngIf="stopPointData.platformText !== null" class="d-flex gap-2">
-            <div *ngIf="stopPointData.actualPlatformText === null">
-              <div>Pl. {{ stopPointData.platformText }}</div>
+          <ng-container *ngIf="this.showPlatformText">
+            <div *ngIf="stopPointData.platformText !== null" class="d-flex gap-2">
+              <div *ngIf="stopPointData.actualPlatformText === null">
+                <div>Pl. {{ stopPointData.platformText }}</div>
+              </div>
+              <div *ngIf="stopPointData.actualPlatformText !== null">
+                <div>Pl. <del> {{ stopPointData.platformText }}</del> <span class="time-delay"> {{ stopPointData.actualPlatformText }}</span></div>
+              </div>
             </div>
-            <div *ngIf="stopPointData.actualPlatformText !== null">
-              <div>Pl. <del> {{ stopPointData.platformText }}</del> <span class="time-delay"> {{ stopPointData.actualPlatformText }}</span></div>
-            </div>
-          </div>
+          </ng-container>
           <div *ngIf="stopPointData.platformAssistanceIconPath !== null">
             <img
               class="leg-platform-assistance" 

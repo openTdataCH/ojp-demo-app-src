@@ -453,55 +453,13 @@
   </div>
 
   <div class="py-2 collapse" [id]="this.legElementId">
-    <table class="table table-hover table-striped table-stops mb-0 align-middle">
-      <tbody>
-        <ng-container *ngFor="let locationData of this.legInfoDataModel.intermediaryLocationsData; index as idx">
-          <tr (click)="this.zoomToIntermediaryPoint(idx)" class="location-hover leg-intermediate" stopClickPropagation>
-            <td>
-              <div class="d-flex gap-2">
-                <div>{{ locationData.locationText }}</div>
-                <div *ngIf="locationData.isNotServicedStop"><span class="badge rounded-pill bg-danger fw-bolder">not serviced</span></div>
-              </div>
-
-              <div class="ps-1 d-flex gap-1 align-items-center">
-                <ng-container *ngIf="locationData.occupancy.firstClassIcon">
-                  <div>1.</div>
-                  <div class="occupancy">
-                    <sbb-icon 
-                      svgIcon="{{ locationData.occupancy.firstClassIcon }}"
-                      sbbTooltip="{{ locationData.occupancy.firstClassText }}"
-                    ></sbb-icon>
-                  </div>
-                </ng-container>
-                <ng-container *ngIf="locationData.occupancy.secondClassIcon">
-                  <div>2.</div>
-                  <div class="occupancy">
-                    <sbb-icon 
-                      svgIcon="{{ locationData.occupancy.secondClassIcon }}"
-                      sbbTooltip="{{ locationData.occupancy.secondClassText }}"
-                    ></sbb-icon>
-                  </div>
-                </ng-container>
-              </div>
-            </td>
-            <ng-container *ngIf="locationData.platformAssistanceIconPath !== null">
-              <td class="fit">
-                <img class="leg-platform-assistance" 
-                  src="{{ locationData.platformAssistanceIconPath }}" 
-                  sbbTooltip="{{ locationData.platformAssistanceTooltip }}" />
-              </td>              
-            </ng-container>
-            <td class="fit">
-              <div *ngIf="!locationData.isNotServicedStop">{{ locationData.arrText ?? ' ' }} <span class="time-delay">{{ locationData.arrDelayText }}</span></div>
-              <div *ngIf="locationData.isNotServicedStop"><del>{{ locationData.arrText ?? ' ' }}</del> <span class="time-delay">{{ locationData.arrDelayText }}</span></div>
-            </td>
-            <td class="fit stop-time">
-              <div *ngIf="!locationData.isNotServicedStop">{{ locationData.depText }} <span class="time-delay">{{ locationData.depDelayText }}</span></div>
-              <div *ngIf="locationData.isNotServicedStop"><del>{{ locationData.depText }}</del> <span class="time-delay">{{ locationData.depDelayText }}</span></div>
-            </td>
-          </tr>
-        </ng-container>
-      </tbody>
-    </table>
+    <service-stops
+      class="location-hover"
+      [stopPointsData]="this.legInfoDataModel.intermediaryLocationsData"
+      [compact]="true"
+      [showPlatformText]="false"
+      (locationSelected)="zoomToIntermediateStop($event)"
+      stopClickPropagation>
+    </service-stops>
   </div>
 </ng-template>

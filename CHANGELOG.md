@@ -4,6 +4,12 @@ OJP-Demo URL: https://opentdatach.github.io/ojp-demo-app/
 
 ----
 
+3.December 2026
+- Update Service Boarding - [PR #437](https://github.com/openTdataCH/ojp-demo-app-src/pull/437)
+  - display `NoAlightingAtStop`, `NoBoardingAtStop` for service call stops - [Show "NoBoardingAtStop" in TIR and SER #181](https://github.com/openTdataCH/ojp-demo-app-src/issues/181)
+  - harmonize the XML popover dialog config
+  - reuse stop calls template
+
 2.December 2026
 - Updates map appearance - [PR #436](https://github.com/openTdataCH/ojp-demo-app-src/pull/436)
   - replaced the hidden footer markup with reusable Angular map controls across Journey Search, Station Board, and Trip Info

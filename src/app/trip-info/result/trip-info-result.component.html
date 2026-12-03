@@ -1,5 +1,5 @@
-<div *ngIf="this.model.tripInfoResult !== null">
-  <div class="px-3">
+<ng-container *ngIf="this.model.tripInfoResult !== null">
+  <div class="trip-info-result px-3">
     <div class="d-flex align-items-center gap-2 mt-3">
       <div><img class="leg-icon" src="{{ this.model.serviceIconPath }}" /></div>
       <div class="service-line-number">{{ this.model.serviceLineText }}</div>
@@ -56,6 +56,10 @@
         (onExampleTripLocationsUpdated)="onExampleTripLocationsUpdated($event)"
       ></service-stops>
     </div>
-    <div class="mt-3 mb-2">Permalink: <a [href]="this.model.permalinkURL" target="_blank">{{ this.model.journeyRef }}</a></div>
+    <ng-container *ngIf="this.showPermalink">
+      <div *ngIf="this.model.permalinkURL as permalinkURL" class="mt-3 mb-2">
+        Permalink: <a [href]="permalinkURL" target="_blank">{{ this.model.journeyRef }}</a>
+      </div>
+    </ng-container>
   </div>
-</div>
+</ng-container>

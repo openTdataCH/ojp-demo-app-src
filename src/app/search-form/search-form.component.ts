@@ -1,7 +1,6 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl } from '@angular/forms';
-import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { DomSanitizer } from '@angular/platform-browser';
 import { debounceTime } from 'rxjs';
 
@@ -13,6 +12,7 @@ import { SbbRadioChange } from '@sbb-esta/angular/radio-button';
 import * as OJP from 'ojp-sdk';
 
 import { APP_STAGE, APP_STAGEs, DEBUG_LEVEL, REQUESTOR_REF, OJP_VERSION } from '../config/constants';
+import { getDialogConfig } from '../config/dialog-config';
 
 import { DateHelpers } from '../helpers/date-helpers';
 
@@ -37,8 +37,6 @@ import { Trip } from '../shared/models/trip/trip';
 })
 export class SearchFormComponent implements OnInit {
   @ViewChild(SbbExpansionPanel, { static: true }) searchPanel: SbbExpansionPanel | undefined;
-
-  private isSmallScreen = false;
 
   public fromPlace: AnyPlace | null;
   public toPlace: AnyPlace | null;
@@ -75,7 +73,6 @@ export class SearchFormComponent implements OnInit {
     private route: ActivatedRoute,
     private languageService: LanguageService,
     public userTripService: UserTripService,
-    private breakpointObserver: BreakpointObserver,
     private sanitizer: DomSanitizer,
   ) {
     const searchDate = this.userTripService.departureDate;
@@ -167,11 +164,6 @@ export class SearchFormComponent implements OnInit {
         this.viaDwellTime.setValue(firstVia.dwellTimeMinutes.toString());
       }
     }
-
-    this.breakpointObserver.observe([Breakpoints.Small, Breakpoints.XSmall])
-      .subscribe(result => {
-        this.isSmallScreen = result.matches;
-      });
   }
 
   private updateViaDwellTime() {
@@ -414,10 +406,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public loadInputTripXMLPopover() {
-    const dialogRef = this.popover.open(InputXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-    });
+    const dialogRef = this.popover.open(InputXmlPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as InputXmlPopoverComponent;
 
@@ -508,9 +497,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public loadEmbedHTMLPopover() {
-    const dialogRef = this.popover.open(EmbedSearchPopoverComponent, {
-      position: { top: '20px' },
-    });
+    const dialogRef = this.popover.open(EmbedSearchPopoverComponent, getDialogConfig());
 
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as EmbedSearchPopoverComponent
@@ -533,11 +520,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public showRequestXMLPopover() {
-    const dialogRef = this.popover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.popover.open(DebugXmlPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       if (this.currentRequestInfo) {
         const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;
@@ -548,12 +531,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public reportIssueXMLPopover() {
-    const dialogWidth = this.isSmallScreen ? '90vw' : '50vw';
-
-    const dialogRef = this.popover.open(ReportIssueComponent, {
-      position: { top: '20px' },
-      width: dialogWidth,
-    });
+    const dialogRef = this.popover.open(ReportIssueComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as ReportIssueComponent;
       if (this.currentRequestInfo) {

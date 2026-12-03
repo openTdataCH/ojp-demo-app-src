@@ -7,6 +7,7 @@ import * as OJP from 'ojp-sdk';
 
 import { StationBoardService } from '../station-board.service';
 
+import { getDialogConfig } from '../../config/dialog-config';
 import { OJPHelpers } from '../../helpers/ojp-helpers';
 import { LegStopPointData } from '../../shared/components/service-stops.component';
 import { PlaceLocation } from '../../shared/models/place/location';
@@ -347,11 +348,7 @@ export class StationBoardResultComponent implements OnInit, AfterViewInit, OnDes
   }
 
   public loadTripInfoResultPopover(journeyRef: string) {
-    const dialogRef = this.tripInfoResultPopover.open(TripInfoResultPopoverComponent, {
-      position: { top: '20px' },
-      // width: '50vw',
-      // height: '90vh',
-    });
+    const dialogRef = this.tripInfoResultPopover.open(TripInfoResultPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as TripInfoResultPopoverComponent;
       popover.fetchJourneyRef(journeyRef, this.stationBoardService.searchDate);

@@ -1,20 +1,21 @@
-<div sbbDialogTitle>{{ this.model.title }}</div>
-<div sbbDialogContent>
-  <div>
-    <div class="p-2 d-flex gap-2" *ngIf="this.model.isFetching">
-      <div class="spinner-border" role="status">
-        <span class="visually-hidden">Loading...</span>
-      </div>
-      <div>fetching OJP TripInfoRequest ...</div>
+<div sbbDialogTitle class="text-break">{{ this.model.title }}</div>
+<div sbbDialogContent class="d-flex flex-column">
+  <div class="p-2 d-flex gap-2" *ngIf="this.model.isFetching">
+    <div class="spinner-border" role="status">
+      <span class="visually-hidden">Loading...</span>
     </div>
-    
-    <div class="alert alert-danger" role="alert" *ngIf="this.model.errorMessage">
-      {{ this.model.errorMessage }}
-    </div>
-    <trip-info-result></trip-info-result>
+    <div>fetching OJP TripInfoRequest ...</div>
   </div>
+
+  <div class="alert alert-danger" role="alert" *ngIf="this.model.errorMessage">
+    {{ this.model.errorMessage }}
+  </div>
+  <trip-info-result #tripInfoResult class="scroll-stops" [showPermalink]="false"></trip-info-result>
 </div>
 <div sbbDialogActions>
+  <div *ngIf="tripInfoResult.model.permalinkURL as permalinkURL" class="me-auto align-self-center text-break">
+    TripInfo: <a [href]="permalinkURL" target="_blank" rel="noopener">{{ tripInfoResult.model.journeyRef }}</a>
+  </div>
   <button
     type="button"
     class="btn btn-secondary"
