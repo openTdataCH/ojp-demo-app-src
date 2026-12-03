@@ -29,7 +29,7 @@ export class WebFooterComponent implements OnInit {
 
   constructor() {
     this.model = {
-      lastUpdate: '2.December 2026',
+      lastUpdate: '3.December 2026',
       shapesEnabled: FLAG_USE_2nd_SHAPE_PROVIDER,
       mapSDK_Versions: {
         ojp: OJP.SDK_VERSION,
