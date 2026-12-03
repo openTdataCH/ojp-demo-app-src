@@ -32,3 +32,24 @@
 .trip-info-stops {
   padding-top: 8px;
 }
+
+:host(.scroll-stops),
+:host(.scroll-stops) .trip-info-result {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+:host(.scroll-stops) .trip-info-result > :not(.trip-info-stops) {
+  flex-shrink: 0;
+}
+
+:host(.scroll-stops) .trip-info-stops {
+  display: flex;
+  flex-direction: column;
+  min-height: 7rem;
+}
+
+:host(.scroll-stops) service-stops {
+  overflow: auto;
+}
