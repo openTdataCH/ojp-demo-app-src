@@ -224,6 +224,13 @@ export class MapComponent implements OnInit, AfterViewInit {
     const popupContainer = document.createElement('div');
     popupContainer.innerHTML = popupHTML;
 
+    const departuresLink = popupContainer.querySelector<HTMLAnchorElement>('[data-departures-link]');
+    if (departuresLink !== null) {
+      const coordinates = lngLat.wrap();
+      const place = new PlaceLocation(coordinates.lng, coordinates.lat);
+      departuresLink.href = this.userTripService.computeStationBoardDeparturesURL(place);
+    }
+
     popupContainer.addEventListener('click', ev => {
       const btnEl = ev.target as HTMLButtonElement;
       const endpointType = btnEl.getAttribute('data-endpoint-type') as JourneyPointType;
