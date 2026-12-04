@@ -134,10 +134,12 @@ export class AppMapLayer {
       if (isOJPv2) {
         if (this.restrictionType === 'stop') {
           return ['stop'];
-        } else {
-          // in OJP2 - POI queries are done with <PersonalMode>, see below
-          return [];
         }
+        if (this.restrictionType === 'address') {
+          return ['address'];
+        }
+
+        return [];
       } else {
         return [this.restrictionType];
       }
