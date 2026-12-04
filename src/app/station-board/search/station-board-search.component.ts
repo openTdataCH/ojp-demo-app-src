@@ -114,8 +114,6 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private sanitizer: DomSanitizer,
   ) {
-    const queryParams = new URLSearchParams(document.location.search);
-
     this.queryParams = new URLSearchParams(document.location.search);
 
     this.appStageOptions = APP_STAGEs;
@@ -150,7 +148,9 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
     this.currentRequestInfo = null;
 
-    this.useMocks = queryParams.get('use_mocks') === 'yes';
+    if (document.location.hostname === 'localhost') {
+      this.useMocks = this.queryParams.get('use_mocks') === 'yes';
+    }
 
     this.isEmbed = this.router.url.indexOf('/embed/') !== -1;
     this.headerText = this.stationBoardType;
@@ -158,7 +158,7 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     this.isV1 = OJP_VERSION === '1.0';
 
     this.useRealTimeDataType = (() => {
-      const userValue = queryParams.get('real_time_data');
+      const userValue = this.queryParams.get('real_time_data');
       if (userValue === 'full') {
         return 'full';
       }
@@ -224,16 +224,21 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     });
     this.mapSubscriptions.add(stationOnMapClicked);
 
-    const userStopID = this.queryParams.get('stop_id');
-    if (this.isCoordinateSearch) {
-      await this.searchSelectedPlace();
-    } else if (userStopID) {
-      await this._loadStopFromURL(userStopID);
+    if (this.useMocks) {
+      await this.fetchStopEventFromMocks();
     } else {
-      await this.updateExamplePlaces();
+      const userStopID = this.queryParams.get('stop_id');
+      if (this.isCoordinateSearch) {
+        await this.searchSelectedPlace();
+      } else if (userStopID) {
+        await this._loadStopFromURL(userStopID);
+      } else {
+        await this.updateExamplePlaces();
+      }
+
+      this.customInitFromParams();
     }
 
-    this.customInitFromParams();
     this.stationBoardService.stageChanged.emit(this.userTripService.currentAppStage);
   }
 
@@ -243,13 +248,6 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   private customInitFromParams() {
-    if (this.useMocks) {
-      if (this.useMocks && document.location.hostname === 'localhost') {
-        this.fetchStopEventFromMocks();
-        return;
-      }
-    }
-
     const gistId = this.queryParams.get('gist');
     if (gistId) {
       this.initFromGistRef(gistId);
@@ -511,6 +509,10 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   private updateCurrentURL(router: Router, route: ActivatedRoute, urlSearchParams: URLSearchParams, replaceUrl: boolean) {
+    if (this.useMocks) {
+      return;
+    }
+
     const queryParams = Object.fromEntries(urlSearchParams.entries());
 
     router.navigate([], {
@@ -598,21 +600,55 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
   }
 
   private async fetchStopEventFromMocks() {
-    const mockURL = '/path/to/mock.xml';
+    const mockURL = 'http://localhost:8080/Work/sbb/ojp-opendata/projects/ojp/openTdataCH--ojp-demo-app-src/_mocks/v2/ser/ser-nj.xml';
+    const searchId = this.stopEventSearchId;
 
-    const mockText = await (await fetch(mockURL)).text();
-    await this.initFromMockXML(mockText);
+    try {
+      const response = await fetch(mockURL);
+      if (!response.ok) {
+        throw new Error(`Station Board mock returned HTTP ${response.status}`);
+      }
+
+      const mockText = await response.text();
+      if (mockText.trim().length === 0) {
+        throw new Error('Station Board mock response is empty');
+      }
+
+      if (searchId === this.stopEventSearchId) {
+        await this.initFromMockXML(mockText);
+      }
+    } catch (error) {
+      if (searchId !== this.stopEventSearchId) {
+        return;
+      }
+
+      console.error('Could not load the Station Board mock:', error);
+      this.notificationToast.open('Could not load the Station Board mock', {
+        type: 'error',
+        verticalPosition: 'top',
+      });
+    }
   }
 
   private async initFromMockXML(mockText: string) {
     const sdk = this.userTripService.createOJP_SDK_Instance(this.languageService.language);
+    const searchId = this.stopEventSearchId;
 
     const request = sdk.requests.StopEventRequest.initWithResponseMock(mockText);
     const response = await request.fetchResponse(sdk);
+    if (searchId !== this.stopEventSearchId) {
+      return;
+    }
+
+    this.currentRequestInfo = request.requestInfo;
 
     if (!response.ok) {
       console.log('ERROR - while fetching SER response');
       console.log(request);
+      this.notificationToast.open('Response XML Error', {
+        type: 'error',
+        verticalPosition: 'top',
+      });
       this.parseStopEvents([]);
       return;
     }
@@ -620,9 +656,9 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
     const stopEventResults = this.parseStopEventRequestResponse(response);
 
     if (stopEventResults.length > 0) {
-      const place = stopEventResults[0].thisCall.place ?? null;
-      if (place?.type === 'stop') {
-        this.onStopPlaceSelected(place as StopPlace);
+      const place = stopEventResults[0].thisCall.place;
+      if (place instanceof StopPlace) {
+        this._setSearchPlace(place, true);
       }
     }
 

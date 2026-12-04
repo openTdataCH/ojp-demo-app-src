@@ -1,3 +1,4 @@
+import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
 import { Address } from './address';
@@ -24,7 +25,11 @@ export class PlaceBuilder {
 
     let placeAddress: Address | null = null;
     try {
-      placeAddress = Address.initWithPlaceResultSchema(version, placeResultSchema);
+      if (version === '2.0') {
+        placeAddress = Address.initWithPlaceResultSchema(placeResultSchema as OJP_Types.PlaceResultSchema);
+      } else {
+        placeAddress = Address.initWithLegacyPlaceResultSchema(placeResultSchema as OJP_Types.OJPv1_LocationResultSchema);
+      }
     } catch (error) {
       console.error('Address.initWithPlaceResultSchema:', error);
       console.log(placeResultSchema);

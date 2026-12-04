@@ -876,6 +876,37 @@ export class UserTripService {
     })();
   }
 
+  public computeStationBoardDeparturesURL(place: StopPlace | PlaceLocation): string {
+    const queryParams = new URLSearchParams({ lang: this.languageService.language });
+
+    if (this.currentAppStage !== DEFAULT_APP_STAGE) {
+      queryParams.set('stage', this.currentAppStage.toLowerCase());
+    }
+    if (FLAG_USE_2nd_SHAPE_PROVIDER) {
+      queryParams.set('shapes', 'yes');
+    }
+
+    if (place instanceof StopPlace) {
+      let stopRef = place.placeRef.ref;
+      if (place.parentRef !== null) {
+        stopRef = place.parentRef;
+      }
+      queryParams.set('stop_id', stopRef);
+      if (OJP_VERSION === '1.0') {
+        queryParams.set('v', '1');
+      }
+    } else {
+      queryParams.set('lat', place.geoPosition.latitude.toFixed(6));
+      queryParams.set('lon', place.geoPosition.longitude.toFixed(6));
+      if (OJP_VERSION === '1.0') {
+        this.updateStageLinkedURL(queryParams, false);
+      }
+    }
+
+    const url = './board?' + queryParams.toString();
+    return url;
+  }
+
   public updateStageLinkedURL(queryParams: URLSearchParams, isOJPv2: boolean) {
     const newStage: APP_STAGE | null = (() => {
       if (isOJPv2) {
