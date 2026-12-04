@@ -33,6 +33,7 @@ export class AppMapLayer {
   public lastOJPRequest: AnyLocationInformationRequest | null;
 
   protected mapCurrentPlaces: Record<string, AnyPlace>;
+  protected readonly lirResultsLimit: number = 300;
 
   constructor(language: OJP.Language, layerKey: string, map: mapgl.Map, appMapLayerOptions: AppMapLayerOptions, userTripService: UserTripService) {
     this.language = language;
@@ -116,8 +117,6 @@ export class AppMapLayer {
 
     const isOJPv2 = OJP_VERSION === '2.0';
 
-    const featuresLimit = 5000;
-
     const mapBounds = this.map.getBounds();
     if (mapBounds === null) {
       return;
@@ -145,7 +144,7 @@ export class AppMapLayer {
     })();
 
     const ojpSDK = this.userTripService.createOJP_SDK_Instance(this.language);
-    const request = ojpSDK.requests.LocationInformationRequest.initWithBBOX(bboxData, restrictionTypes, featuresLimit);
+    const request = ojpSDK.requests.LocationInformationRequest.initWithBBOX(bboxData, restrictionTypes, this.lirResultsLimit);
 
     if (request.payload.restrictions) {
       if (this.restrictionType === 'poi') {
