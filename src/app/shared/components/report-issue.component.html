@@ -1,25 +1,75 @@
 <div sbbDialogTitle><strong>Report new issue</strong></div>
 <div sbbDialogContent class="d-flex flex-column h-100">
   <p *ngIf="errorMessage" class="text-danger" role="alert">{{ errorMessage }}</p>
-  <section class="mb-3" aria-labelledby="diagnosticsHeading">
-    <div id="diagnosticsHeading" class="form-label">Diagnostics</div>
-    <ul class="mb-0">
-      <li *ngFor="let row of metadataRows; let first = first" class="mb-2 text-break">
-        <span>{{ row }}</span>
-        <button *ngIf="first && !gistLinks" type="button" class="btn btn-primary btn-sm ms-2"
-          [disabled]="isLoading" (click)="createGists()"
-        >{{ isLoading ? 'Creating gists ...' : 'Create request/response XML gists' }}</button>
-      </li>
-    </ul>
-  </section>
-  <p id="githubIssueHint" class="text-muted mb-0">Clicking the button below opens github.com in a new tab where you can complete the issue report with a title, description, screenshots and any additional details. <strong>You need to be logged in to GitHub to submit the issue.</strong></p>
+  <ng-container *ngIf="useNewIssueFlow; else legacyIssueForm">
+    <section class="mb-3" aria-labelledby="diagnosticsHeading">
+      <div id="diagnosticsHeading" class="form-label">Diagnostics</div>
+      <ul class="mb-0">
+        <li *ngFor="let row of metadataRows; let first = first" class="mb-2 text-break">
+          <span>{{ row }}</span>
+          <button *ngIf="first && !gistLinks" type="button" class="btn btn-primary btn-sm ms-2"
+            [disabled]="isLoading" (click)="createGists()"
+          >{{ isLoading ? 'Creating gists ...' : 'Create request/response XML gists' }}</button>
+        </li>
+      </ul>
+    </section>
+    <p id="githubIssueHint" class="text-muted mb-0">Clicking the button below opens github.com in a new tab where you can complete the issue report with a title, description, screenshots and any additional details. <strong>You need to be logged in to GitHub to submit the issue.</strong></p>
+  </ng-container>
+
+  <ng-template #legacyIssueForm>
+    <form *ngIf="issueURL === null; else legacyIssueResult" [formGroup]="issueForm"
+      (ngSubmit)="submitIssue()" novalidate>
+      <div class="mb-3 d-flex gap-2">
+        <div class="flex-grow-1">
+          <label for="issueReporter" class="form-label">Reporter</label>
+          <input class="form-control" type="text" id="issueReporter" formControlName="issueReporter"
+            [class.is-invalid]="issueForm.controls.issueReporter.invalid && issueForm.controls.issueReporter.touched">
+          <div class="invalid-feedback">Reporter is required</div>
+        </div>
+        <div>
+          <label for="projectId" class="form-label">Project</label>
+          <select class="form-control" id="projectId" formControlName="projectId">
+            <option *ngFor="let project of issueProjects" [value]="project.key">{{ project.caption }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="issueTitle" class="form-label">Issue Title</label>
+        <input class="form-control" type="text" id="issueTitle" formControlName="issueTitle"
+          [class.is-invalid]="issueForm.controls.issueTitle.invalid && issueForm.controls.issueTitle.touched">
+        <div class="invalid-feedback">Title is required</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="issueDescription" class="form-label">Issue Description</label>
+        <textarea class="form-control" id="issueDescription" rows="8" formControlName="issueDescription"
+          [class.is-invalid]="issueForm.controls.issueDescription.invalid && issueForm.controls.issueDescription.touched"></textarea>
+        <div class="invalid-feedback">Description is required</div>
+      </div>
+
+      <button class="btn btn-primary btn-sm" type="submit" [disabled]="isLoading">
+        {{ isLoading ? 'Creating Issue ...' : 'Create Issue' }}
+      </button>
+    </form>
+
+    <ng-template #legacyIssueResult>
+      <div *ngIf="issueURL as createdIssueURL" class="d-flex gap-2 align-items-center">
+        <button class="btn btn-primary btn-sm" type="button" disabled>Done</button>
+        <a [href]="createdIssueURL" target="_blank" rel="noopener">{{ createdIssueURL }}</a>
+      </div>
+    </ng-template>
+  </ng-template>
 </div>
 
 <div sbbDialogActions>
-  <div class="d-flex flex-column align-items-end gap-2 w-100">
+  <div *ngIf="useNewIssueFlow; else legacyDialogActions" class="d-flex flex-column align-items-end gap-2 w-100">
     <button type="button" class="btn btn-primary"
       aria-describedby="githubIssueHint"
       [disabled]="isLoading" (click)="openGitHubIssue()"
     >Create GitHub Issue</button>
   </div>
+  <ng-template #legacyDialogActions>
+    <button type="button" class="btn btn-secondary" sbbDialogClose>Close</button>
+  </ng-template>
 </div>

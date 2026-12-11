@@ -1,40 +1,78 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
 import { SBB_DIALOG_DATA } from '@sbb-esta/angular/dialog';
 
 import * as OJP from 'ojp-sdk';
 
 import { HTTP_Service } from '../services/http.service';
 import { UserTripService } from '../services/user-trip.service';
-import { OJP_VERSION } from '../../config/constants';
+import type { CreateIssueBody } from '../types/_all';
+import { FLAG_NEW_ISSUE_FLOW, OJP_VERSION } from '../../config/constants';
 
 @Component({
   selector: 'report-issue',
   templateUrl: './report-issue.component.html',
 })
 export class ReportIssueComponent {
-  public issueTitle = '[TR issue] ';
+  public readonly useNewIssueFlow = FLAG_NEW_ISSUE_FLOW;
+  public readonly issueTitle: string;
   public isLoading = false;
   public errorMessage: string | null = null;
   public gistLinks: { request: string; response: string } | null = null;
 
-  public metadataRows: string[] = [];
+  public readonly issueProjects = [
+    { key: 'ojp2_backend_issues', caption: 'OJP 2.0 Backend Issues' },
+    { key: 'ojp_siri_sx_current', caption: 'OJP DemoApp' },
+  ];
+  public readonly issueForm = inject(FormBuilder).nonNullable.group({
+    issueReporter: ['', Validators.required],
+    issueTitle: ['', Validators.required],
+    issueDescription: ['', Validators.required],
+    projectId: ['ojp2_backend_issues'],
+  });
+  public issueURL: string | null = null;
+
+  public metadataRows: string[];
 
   constructor(
     private httpService: HTTP_Service,
     private userTripService: UserTripService,
     @Inject(SBB_DIALOG_DATA) private requestInfo: OJP.RequestInfo | null,
   ) {
-    this.updateMetadataRows(window.location.href);
+    let issueTitle = '[TR issue] ';
+    if (this.useNewIssueFlow) {
+      issueTitle = '[TR] ';
+    }
+    if (OJP_VERSION === '1.0') {
+      issueTitle = '[OJP v1.0]' + issueTitle;
+    }
+    this.issueTitle = issueTitle;
+    this.issueForm.controls.issueTitle.setValue(issueTitle);
+
+    const screenResolution = `${screen.width}x${screen.height} - ratio ${window.devicePixelRatio}x`;
+    const viewportResolution = `${window.innerWidth}x${window.innerHeight}`;
+    const ua = navigator.userAgent;
+    this.metadataRows = [
+      'URL: ' + window.location.href,
+      'OJP version: ' + OJP_VERSION,
+      'ojp-sdk version: ' + OJP.SDK_VERSION,
+      'viewport-resolution: ' + viewportResolution,
+      'screen-resolution: ' + screenResolution,
+      'user-agent:' + ua,
+    ];
+    if (this.useNewIssueFlow) {
+      this.metadataRows.unshift('RequestXML: ', 'ResponseXML: ');
+    }
   }
 
   public async submitIssue(): Promise<void> {
-    if (this.isLoading || this.legacyIssueURL !== null) {
+    if (this.isLoading || this.issueURL !== null) {
       return;
     }
 
     this.errorMessage = null;
-    if (this.legacyForm.invalid) {
-      this.legacyForm.markAllAsTouched();
+    if (this.issueForm.invalid) {
+      this.issueForm.markAllAsTouched();
       return;
     }
 
@@ -45,7 +83,7 @@ export class ReportIssueComponent {
       return;
     }
 
-    const formValues = this.legacyForm.getRawValue();
+    const formValues = this.issueForm.getRawValue();
     const descriptionRows = [
       formValues.issueDescription.trim(),
       '',
@@ -64,7 +102,7 @@ export class ReportIssueComponent {
     this.isLoading = true;
     try {
       const issue = await this.httpService.createIssue(issueBody);
-      this.legacyIssueURL = issue.issue_url;
+      this.issueURL = issue.issue_url;
     } catch (error) {
       this.errorMessage = 'Could not create the issue. Please try again.';
     } finally {
@@ -116,22 +154,5 @@ export class ReportIssueComponent {
       stage: this.userTripService.currentAppStage.replace(/^V2-/, ''),
     }).toString();
     window.open(url.toString(), '_blank', 'noopener,noreferrer');
-  }
-
-  public updateMetadataRows(requestURL: string) {
-    const screenResolution = `${screen.width}x${screen.height} - ratio ${window.devicePixelRatio}x`;
-    const viewportResolution = `${window.innerWidth}x${window.innerHeight}`;
-    const ua = navigator.userAgent;
-
-    this.metadataRows = [
-      'RequestXML: ' + (this.gistLinks?.request ?? ''),
-      'ResponseXML: ' + (this.gistLinks?.response ?? ''),
-      'URL: ' + requestURL,
-      'OJP version: ' + OJP_VERSION,
-      'ojp-sdk version: ' + OJP.SDK_VERSION,
-      'viewport-resolution: ' + viewportResolution,
-      'screen-resolution: ' + screenResolution,
-      'user-agent:' + ua,
-    ];
   }
 }

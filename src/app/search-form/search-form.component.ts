@@ -531,25 +531,8 @@ export class SearchFormComponent implements OnInit {
   }
 
   public reportIssueXMLPopover() {
-    const dialogRef = this.popover.open(ReportIssueComponent, getDialogConfig());
-    dialogRef.afterOpened().subscribe(() => {
-      if (this.currentRequestInfo) {
-        const popover = dialogRef.componentInstance as ReportIssueComponent;
-
-        const isOJPv2 = OJP_VERSION === '2.0';
-        const issueTitle: string = (() => {
-          if (!isOJPv2) {
-            return '[OJP v1.0][TR] ';
-          }
-
-          return '[TR] ';
-        })();
-
-        const requestURL = window.location.href;
-
-        popover.issueTitle = issueTitle;
-        popover.updateMetadataRows(requestURL);
-      }
-    });
+    const dialogConfig = getDialogConfig();
+    dialogConfig.data = this.currentRequestInfo;
+    this.popover.open(ReportIssueComponent, dialogConfig);
   }
 }
