@@ -1,10 +1,10 @@
-import { Breakpoints } from '@angular/cdk/layout';
 import type { SbbDialogConfig } from '@sbb-esta/angular/dialog';
 
+import { isSmallScreen } from '../helpers/screen-helpers';
+
 export function getDialogConfig(): SbbDialogConfig {
-  const smallScreenQuery = `${Breakpoints.XSmall}, ${Breakpoints.Small}`;
   let width = '50vw';
-  if (window.matchMedia(smallScreenQuery).matches) {
+  if (isSmallScreen()) {
     width = '90vw';
   }
 

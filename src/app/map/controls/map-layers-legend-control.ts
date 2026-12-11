@@ -12,6 +12,7 @@ import { AppMapLayerFactory } from "../app-map-layer/app-map-layer/app-map-layer
 
 import { AppMapLayerOptions, DEBUG_LEVEL, MAP_APP_MAP_LAYERS, MAP_LEGEND_LAYERS } from "../../config/constants";
 import { getDialogConfig } from "../../config/dialog-config";
+import { isSmallScreen } from '../../helpers/screen-helpers';
 import { RestrictionPoiOSMTag } from "../../shared/models/place/poi";
 
 interface LayerData {
