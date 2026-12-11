@@ -15,6 +15,10 @@ import { getDialogConfig } from "../../config/dialog-config";
 import { isSmallScreen } from '../../helpers/screen-helpers';
 import { RestrictionPoiOSMTag } from "../../shared/models/place/poi";
 
+interface MapLayersLegendControlContext {
+  expandedByDefault: boolean;
+}
+
 interface LayerData {
   inputEls: HTMLInputElement[] | null
   xmlInfoEl: HTMLSpanElement | null
@@ -28,7 +32,7 @@ interface LayerData {
 export class MapLayersLegendControl implements OnDestroy {
   @Input() showCurrentTripControls = false;
   @Input() currentServiceControls: TemplateRef<unknown> | null = null;
-  @ViewChild('mapLayersLegendControl', { static: true }) private template!: TemplateRef<unknown>;
+  @ViewChild('mapLayersLegendControl', { static: true }) private template!: TemplateRef<MapLayersLegendControlContext>;
 
   public readonly mapLayerDefinitions = MAP_APP_MAP_LAYERS;
   public readonly ojpLayers = MAP_LEGEND_LAYERS.ojp.filter(layer => {
@@ -57,8 +61,9 @@ export class MapLayersLegendControl implements OnDestroy {
     this.isDestroyed = true;
   }
 
-  public createView(): EmbeddedViewRef<unknown> {
-    const view = this.viewContainer.createEmbeddedView(this.template, {});
+  public createView(mapWidth: number): EmbeddedViewRef<MapLayersLegendControlContext> {
+    const expandedByDefault = !isSmallScreen(mapWidth);
+    const view = this.viewContainer.createEmbeddedView(this.template, { expandedByDefault });
     return view;
   }
 
