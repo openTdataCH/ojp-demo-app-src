@@ -4,6 +4,11 @@ OJP-Demo URL: https://opentdatach.github.io/ojp-demo-app/
 
 ----
 
+11.December 2026
+- Map floor switcher - [PR #439](https://github.com/openTdataCH/ojp-demo-app-src/pull/439)
+  - adds map floor controller based on the viewport coords and zoom level
+  - harmonize map animation and transitions
+
 4.December 2026
 - Update map layers - [PR #487](https://github.com/openTdataCH/ojp-demo-app-src/pull/438)
   - fix `address` type LIR requests for OJP v1, OJP v2 - [Fix display of LIR address #422](https://github.com/openTdataCH/ojp-demo-app-src/issues/422)
