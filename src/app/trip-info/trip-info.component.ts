@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 
 import { AppService } from '../shared/services/app.service';
-import { DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION } from '../config/constants';
+import { DEFAULT_APP_STAGE, FLAG_NEW_ISSUE_FLOW, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION } from '../config/constants';
 import { TripInfoService } from './trip-info.service';
 import { OJPHelpers } from '../helpers/ojp-helpers';
 import { UserTripService } from '../shared/services/user-trip.service';
@@ -18,6 +18,9 @@ export class TripInfoComponent implements OnInit {
     this.routeQueryParams = {};
     if (FLAG_USE_2nd_SHAPE_PROVIDER) {
       this.routeQueryParams['shapes'] = 'yes';
+    }
+    if (FLAG_NEW_ISSUE_FLOW) {
+      this.routeQueryParams['new-issue-flow'] = 'yes';
     }
   }
 

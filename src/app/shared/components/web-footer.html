@@ -20,8 +20,14 @@
             <label class="d-flex gap-1 align-items-center mb-0">
               <input #shapesFlag type="checkbox"
                 [checked]="this.model.shapesEnabled"
-                (change)="onShapesChanged(shapesFlag.checked)" />
+                (change)="onFeatureChanged('shapes', shapesFlag.checked)" />
               <span>shapes</span>
+            </label>
+            <label class="d-flex gap-1 align-items-center mb-0">
+              <input #newIssueFlowFlag type="checkbox"
+                [checked]="this.model.newIssueFlowEnabled"
+                (change)="onFeatureChanged('new-issue-flow', newIssueFlowFlag.checked)" />
+              <span>issue flow</span>
             </label>
           </div>
       </div>

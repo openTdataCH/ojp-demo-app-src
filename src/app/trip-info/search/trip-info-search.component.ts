@@ -8,7 +8,7 @@ import { SbbNotificationToast } from '@sbb-esta/angular/notification-toast';
 
 import * as OJP from 'ojp-sdk';
 
-import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
+import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_NEW_ISSUE_FLOW, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
 import { getDialogConfig } from '../../config/dialog-config';
 
 import { UserTripService } from '../../shared/services/user-trip.service';
@@ -184,6 +184,9 @@ export class TripInfoSearchComponent implements OnInit {
 
     if (FLAG_USE_2nd_SHAPE_PROVIDER) {
       queryParams.append('shapes', 'yes');
+    }
+    if (FLAG_NEW_ISSUE_FLOW) {
+      queryParams.append('new-issue-flow', 'yes');
     }
 
     return queryParams;

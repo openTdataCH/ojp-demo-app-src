@@ -6,7 +6,7 @@ import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
 import { APP_CONFIG } from '../../config/app-config';
-import { APP_STAGE, DEFAULT_APP_STAGE, REQUESTOR_REF, TRIP_REQUEST_DEFAULT_NUMBER_OF_RESULTS, OJP_VERSION, EMPTY_HTTPConfig, FLAG_USE_2nd_SHAPE_PROVIDER } from '../../config/constants';
+import { APP_STAGE, DEFAULT_APP_STAGE, REQUESTOR_REF, TRIP_REQUEST_DEFAULT_NUMBER_OF_RESULTS, OJP_VERSION, EMPTY_HTTPConfig, FLAG_NEW_ISSUE_FLOW, FLAG_USE_2nd_SHAPE_PROVIDER } from '../../config/constants';
 
 import { LanguageService } from './language.service';
 
@@ -672,6 +672,9 @@ export class UserTripService {
     if (FLAG_USE_2nd_SHAPE_PROVIDER) {
       queryParams.append('shapes', 'yes');
     }
+    if (FLAG_NEW_ISSUE_FLOW) {
+      queryParams.append('new-issue-flow', 'yes');
+    }
 
     return queryParams;
   }
@@ -884,6 +887,9 @@ export class UserTripService {
     }
     if (FLAG_USE_2nd_SHAPE_PROVIDER) {
       queryParams.set('shapes', 'yes');
+    }
+    if (FLAG_NEW_ISSUE_FLOW) {
+      queryParams.set('new-issue-flow', 'yes');
     }
 
     if (place instanceof StopPlace) {

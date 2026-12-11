@@ -36,6 +36,8 @@ export const FLAG_USE_2nd_SHAPE_PROVIDER = (() => {
   return hasFlagEnabled;
 })();
 
+export const FLAG_NEW_ISSUE_FLOW = queryParams.get('new-issue-flow') === 'yes';
+
 export type APP_STAGE = 'PROD' | 'INT' | 'TEST' | 'DEV'
   | 'V2-PROD' | 'V2-INT' | 'V2-TEST' | 'V2-DEV'
   | 'GR TEST'| 'PROD-LB' | 'OJP-SI' | 'NOVA-INT';
