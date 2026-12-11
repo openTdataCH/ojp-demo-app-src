@@ -43,6 +43,7 @@ export class UserTripService {
   public useRealTimeDataType: OJP_Types.UseRealtimeDataEnum;
   public trOptimisationMethod: OJP_Types.OptimisationMethodEnum | null;
   public useBikeTransport: boolean | null;
+  public isAccessibleJourneysEnabled: boolean | null;
   public walkSpeedDeviation: number | null;
 
   public currentBoardingType: TripRequestBoardingType;
@@ -100,6 +101,7 @@ export class UserTripService {
     this.useRealTimeDataType = 'explanatory';
     this.trOptimisationMethod = null;
     this.useBikeTransport = null;
+    this.isAccessibleJourneysEnabled = null;
     this.walkSpeedDeviation = null;
     
     this.isViaEnabled = false;
@@ -339,6 +341,7 @@ export class UserTripService {
     }
 
     this.useBikeTransport = ['yes', 'true', '1'].includes(this.queryParams.get('bike_transport') ?? 'n/a');
+    this.isAccessibleJourneysEnabled = ['yes', 'true', '1'].includes(this.queryParams.get('is_accesible') ?? 'n/a');
 
     this._initialLocationsChanges.next(true);
   }
@@ -424,6 +427,9 @@ export class UserTripService {
 
   public updateVia() {
     this.isViaEnabled = !this.isViaEnabled;
+    if (!this.isViaEnabled) {
+      this.viaTripLocations = [];
+    }
 
     this.locationsUpdated.emit();
     this.mapActiveTripSelected.emit(null);
@@ -432,30 +438,38 @@ export class UserTripService {
     this.updateURLs();
   }
 
-  updateTripEndpoint(place: AnyPlace, endpointType: JourneyPointType, updateSource: LocationUpdateSource) {
+  updateTripEndpoint(place: AnyPlace | null, endpointType: JourneyPointType, updateSource: LocationUpdateSource) {
     if (endpointType === 'From') {
-      if (this.fromTripPlace) {
+      if (place === null) {
+        this.fromTripPlace = null;
+      } else if (this.fromTripPlace) {
         this.fromTripPlace = this.patchTripPlace(this.fromTripPlace, place);
       } else {
         this.fromTripPlace = TripPlace.initWithPlace(place);
       }
     }
     if (endpointType === 'To') {
-      if (this.toTripPlace) {
+      if (place === null) {
+        this.toTripPlace = null;
+      } else if (this.toTripPlace) {
         this.toTripPlace = this.patchTripPlace(this.toTripPlace, place);
       } else {
         this.toTripPlace = TripPlace.initWithPlace(place);
       }
     }
 
-    if (location && endpointType === 'Via') {
-      const viaTripLocation = TripPlace.initWithPlace(place);
-      if (this.viaTripLocations.length > 0) {
-        viaTripLocation.dwellTimeMinutes = this.viaTripLocations[0].dwellTimeMinutes;
-      }
+    if (endpointType === 'Via') {
+      if (place === null) {
+        this.viaTripLocations = [];
+      } else {
+        const viaTripLocation = TripPlace.initWithPlace(place);
+        if (this.viaTripLocations.length > 0) {
+          viaTripLocation.dwellTimeMinutes = this.viaTripLocations[0].dwellTimeMinutes;
+        }
 
-      this.viaTripLocations = [viaTripLocation];
-      this.isViaEnabled = true;
+        this.viaTripLocations = [viaTripLocation];
+        this.isViaEnabled = true;
+      }
     }
 
     this.locationsUpdated.emit();
@@ -517,6 +531,7 @@ export class UserTripService {
 
   private computeQueryParams(): URLSearchParams {
     const queryParams = new URLSearchParams();
+    queryParams.set('lang', this.languageService.language);
 
     const endpointTypes: JourneyPointType[] = ['From', 'To'];
     endpointTypes.forEach(endpointType => {
@@ -629,6 +644,10 @@ export class UserTripService {
         queryParams.append('bike_transport', 'yes');
       }
 
+      if (this.isAccessibleJourneysEnabled) {
+        queryParams.append('is_accesible', 'yes');
+      }
+
       if (this.useRealTimeDataType !== 'explanatory') {
         queryParams.append('real_time_data', this.useRealTimeDataType);
       }
@@ -671,7 +690,7 @@ export class UserTripService {
     this.updateLinkedURLs(queryParams);
 
     const embedQueryParams = new URLSearchParams();
-    const keepKeys = ['from', 'to'];
+    const keepKeys = ['from', 'to', 'lang'];
     keepKeys.forEach(key => {
       const value = queryParams.get(key);
       if (value !== null) {
@@ -855,6 +874,37 @@ export class UserTripService {
       
       return url;
     })();
+  }
+
+  public computeStationBoardDeparturesURL(place: StopPlace | PlaceLocation): string {
+    const queryParams = new URLSearchParams({ lang: this.languageService.language });
+
+    if (this.currentAppStage !== DEFAULT_APP_STAGE) {
+      queryParams.set('stage', this.currentAppStage.toLowerCase());
+    }
+    if (FLAG_USE_2nd_SHAPE_PROVIDER) {
+      queryParams.set('shapes', 'yes');
+    }
+
+    if (place instanceof StopPlace) {
+      let stopRef = place.placeRef.ref;
+      if (place.parentRef !== null) {
+        stopRef = place.parentRef;
+      }
+      queryParams.set('stop_id', stopRef);
+      if (OJP_VERSION === '1.0') {
+        queryParams.set('v', '1');
+      }
+    } else {
+      queryParams.set('lat', place.geoPosition.latitude.toFixed(6));
+      queryParams.set('lon', place.geoPosition.longitude.toFixed(6));
+      if (OJP_VERSION === '1.0') {
+        this.updateStageLinkedURL(queryParams, false);
+      }
+    }
+
+    const url = './board?' + queryParams.toString();
+    return url;
   }
 
   public updateStageLinkedURL(queryParams: URLSearchParams, isOJPv2: boolean) {

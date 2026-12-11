@@ -1,7 +1,6 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl } from '@angular/forms';
-import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { DomSanitizer } from '@angular/platform-browser';
 import { debounceTime } from 'rxjs';
 
@@ -13,6 +12,7 @@ import { SbbRadioChange } from '@sbb-esta/angular/radio-button';
 import * as OJP from 'ojp-sdk';
 
 import { APP_STAGE, APP_STAGEs, DEBUG_LEVEL, REQUESTOR_REF, OJP_VERSION } from '../config/constants';
+import { getDialogConfig } from '../config/dialog-config';
 
 import { DateHelpers } from '../helpers/date-helpers';
 
@@ -37,8 +37,6 @@ import { Trip } from '../shared/models/trip/trip';
 })
 export class SearchFormComponent implements OnInit {
   @ViewChild(SbbExpansionPanel, { static: true }) searchPanel: SbbExpansionPanel | undefined;
-
-  private isSmallScreen = false;
 
   public fromPlace: AnyPlace | null;
   public toPlace: AnyPlace | null;
@@ -75,7 +73,6 @@ export class SearchFormComponent implements OnInit {
     private route: ActivatedRoute,
     private languageService: LanguageService,
     public userTripService: UserTripService,
-    private breakpointObserver: BreakpointObserver,
     private sanitizer: DomSanitizer,
   ) {
     const searchDate = this.userTripService.departureDate;
@@ -112,6 +109,12 @@ export class SearchFormComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     if (this.useMocks) {
       this.initLocationsFromMocks()
+      return;
+    }
+
+    const gistId = new URLSearchParams(document.location.search).get('gist');
+    if (gistId) {
+      await this.initFromGistRef(gistId);
       return;
     }
 
@@ -161,11 +164,6 @@ export class SearchFormComponent implements OnInit {
         this.viaDwellTime.setValue(firstVia.dwellTimeMinutes.toString());
       }
     }
-
-    this.breakpointObserver.observe([Breakpoints.Small, Breakpoints.XSmall])
-      .subscribe(result => {
-        this.isSmallScreen = result.matches;
-      });
   }
 
   private updateViaDwellTime() {
@@ -190,12 +188,6 @@ export class SearchFormComponent implements OnInit {
       await this.handleTapOnSearch();
       return;
     }
-
-    const gistId = queryParams.get('gist');
-    if (gistId) {
-      await this.initFromGistRef(gistId);
-      return;
-    }
   }
 
   private updateLocationTexts() {
@@ -217,11 +209,9 @@ export class SearchFormComponent implements OnInit {
       fromToTextParts.push(place?.computeName() ?? '')
     });
 
-    if (this.userTripService.viaTripLocations.length > 0) {
-      this.viaPlaces = [];
-      this.userTripService.viaTripLocations.forEach(viaTripLocation => {
-        this.viaPlaces.push(viaTripLocation.place);
-      });
+    this.viaPlaces = this.userTripService.viaTripLocations.map(viaTripLocation => viaTripLocation.place);
+    if (this.viaPlaces.length === 0) {
+      this.viaDwellTime.setValue('', { emitEvent: false });
     }
 
     const textParts: string[] = [];
@@ -243,7 +233,8 @@ export class SearchFormComponent implements OnInit {
   }
 
   private async initLocationsFromMocks() {
-    const mockURL = '/path/to/mock';
+    const mockURL = 
+      'https://url.to/mock';
 
     const mockText = await (await fetch(mockURL)).text();
     this.initFromMockXML(mockText);
@@ -257,7 +248,7 @@ export class SearchFormComponent implements OnInit {
     if (response.ok) {
       this.collapseSearchPanel();
       
-      const trips = TripRequestBuilder.parseTrips(this.sanitizer, response);
+      const trips = TripRequestBuilder.parseTrips(this.sanitizer, response, this.languageService.language);
       this.handleCustomTripResponse(trips, request2.requestInfo, true);
     } else {
       this.handleCustomTripResponse([], request2.requestInfo, true);
@@ -273,16 +264,17 @@ export class SearchFormComponent implements OnInit {
 
     this.gistURL = 'https://gist.github.com/' + gistId;
 
-    this.initFromMockXML(mockText);
+    await this.initFromMockXML(mockText);
   }
 
-  onPlaceSelected(newPlace: AnyPlace, originType: JourneyPointType) {
+  onPlaceSelected(newPlace: AnyPlace | null, originType: JourneyPointType) {
     this.userTripService.updateTripEndpoint(newPlace, originType, 'SearchForm');
   }
 
   public async onChangeStageAPI(ev: SbbRadioChange) {
     const newAppStage = ev.value as APP_STAGE;
     this.userTripService.updateAppStage(newAppStage);
+    this.userTripService.updateCurrentURL(this.router, this.route);
     this.notificationToast.dismiss();
 
     try {
@@ -372,7 +364,7 @@ export class SearchFormComponent implements OnInit {
 
     this.logResponseTime(tripRequestStep1.requestInfo, 'DEBUG TR - 1st request');
     
-    const trips = TripRequestBuilder.parseTrips(this.sanitizer, responseStep1);
+    const trips = TripRequestBuilder.parseTrips(this.sanitizer, responseStep1, this.languageService.language);
 
     this.userTripService.tripRequestFinished.emit(tripRequestStep1.requestInfo);
     this.userTripService.updateTrips(trips);
@@ -414,10 +406,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public loadInputTripXMLPopover() {
-    const dialogRef = this.popover.open(InputXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-    });
+    const dialogRef = this.popover.open(InputXmlPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as InputXmlPopoverComponent;
 
@@ -443,7 +432,7 @@ export class SearchFormComponent implements OnInit {
         if (response.ok) {
           popover.inputTripRequestResponseXML = tripsResponseXML;
 
-          trips = TripRequestBuilder.parseTrips(this.sanitizer, response);
+          trips = TripRequestBuilder.parseTrips(this.sanitizer, response, this.languageService.language);
         } else {
           // Try TRR
           const ojpSDKv2 = sdk as OJP.SDK<'2.0'>;
@@ -457,7 +446,7 @@ export class SearchFormComponent implements OnInit {
               console.error('Expected 1 trip in reponse');
             } else {
               const mapPlaces = OJPHelpers.parseAnyPlaceContext(OJP_VERSION, trrResponse.value.tripResponseContext);
-              const mapSituations = OJPHelpers.parseAnySituationsContext(this.sanitizer, OJP_VERSION, trrResponse.value.tripResponseContext);
+              const mapSituations = OJPHelpers.parseAnySituationsContext(this.sanitizer, OJP_VERSION, trrResponse.value.tripResponseContext, this.languageService.language);
 
               const updatedTrip = Trip.initWithTripResultSchema(OJP_VERSION, trrResponse.value.tripResult[0], mapPlaces, mapSituations);
               if (updatedTrip) {
@@ -508,9 +497,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public loadEmbedHTMLPopover() {
-    const dialogRef = this.popover.open(EmbedSearchPopoverComponent, {
-      position: { top: '20px' },
-    });
+    const dialogRef = this.popover.open(EmbedSearchPopoverComponent, getDialogConfig());
 
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as EmbedSearchPopoverComponent
@@ -533,11 +520,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public showRequestXMLPopover() {
-    const dialogRef = this.popover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.popover.open(DebugXmlPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       if (this.currentRequestInfo) {
         const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;
@@ -548,13 +531,7 @@ export class SearchFormComponent implements OnInit {
   }
 
   public reportIssueXMLPopover() {
-    const dialogWidth = this.isSmallScreen ? '90vw' : '50vw';
-
-    const dialogRef = this.popover.open(ReportIssueComponent, {
-      position: { top: '20px' },
-      width: dialogWidth,
-      data: this.currentRequestInfo,
-    });
+    const dialogRef = this.popover.open(ReportIssueComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
       if (this.currentRequestInfo) {
         const popover = dialogRef.componentInstance as ReportIssueComponent;

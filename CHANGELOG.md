@@ -4,6 +4,73 @@ OJP-Demo URL: https://opentdatach.github.io/ojp-demo-app/
 
 ----
 
+11.December 2026
+- Map floor switcher - [PR #439](https://github.com/openTdataCH/ojp-demo-app-src/pull/439)
+  - adds map floor controller based on the viewport coords and zoom level
+  - harmonize map animation and transitions
+
+4.December 2026
+- Update map layers - [PR #487](https://github.com/openTdataCH/ojp-demo-app-src/pull/438)
+  - fix `address` type LIR requests for OJP v1, OJP v2 - [Fix display of LIR address #422](https://github.com/openTdataCH/ojp-demo-app-src/issues/422)
+
+3.December 2026
+- Update Service Boarding - [PR #437](https://github.com/openTdataCH/ojp-demo-app-src/pull/437)
+  - display `NoAlightingAtStop`, `NoBoardingAtStop` for service call stops - [Show "NoBoardingAtStop" in TIR and SER #181](https://github.com/openTdataCH/ojp-demo-app-src/issues/181)
+  - harmonize the XML popover dialog config
+  - reuse stop calls template
+
+2.December 2026
+- Updates map appearance - [PR #436](https://github.com/openTdataCH/ojp-demo-app-src/pull/436)
+  - replaced the hidden footer markup with reusable Angular map controls across Journey Search, Station Board, and Trip Info
+  - added a Service route toggle to the Station Board map and moved Trip Info’s default and external LinkProjection toggles into Map Layers.
+  - the Station Board centers on the resolved stop or fits the full search-radius circle without animation
+  - map fitting now accounts for visible controls and skips unnecessary moves when the bounds already fit
+
+30.November 2026
+- Update StationBoard - [PR #435](https://github.com/openTdataCH/ojp-demo-app-src/pull/435)
+  - search the Station Board by stop or map point with an adjustable radius - [Station Board: allow to search departures for coords input
+#408](https://github.com/openTdataCH/ojp-demo-app-src/issues/408)
+  - show detailed routes with the current stop projected onto the line.
+  - add transport icons and expandable stop lists
+  - keep search settings in links and preserve shapes=yes across tabs and backend switches
+
+27.November 2026
+- Update XML Formatter - [PR #434](https://github.com/openTdataCH/ojp-demo-app-src/pull/434)
+  - removes deprecated `XSLTProcessor` and start using [https://github.com/chrisbottin/xml-formatter](xml-formatter) for XML formatting
+
+16.November 2026
+- Fix TRR requests - [PR #433](https://github.com/openTdataCH/ojp-demo-app-src/pull/433)
+  - updates OJP `Trip` required params by the server
+- Update basemaps - [PR #431](https://github.com/openTdataCH/ojp-demo-app-src/pull/431)
+  - use `basemap_bright` [geOps](https://developer.geops.io/apis/maps) map style
+  - updates map control attribution
+
+13.November 2026
+- External LinkProjection in TIR, TRR - [PR #430](https://github.com/openTdataCH/ojp-demo-app-src/pull/430)
+  - add optional external LinkProjection fetching for TripInfoRequest and TripInfoRequest requests
+  - add checkboxes to show or hide each projection
+  - adds footer external shapes flag toggle
+  - adds no map background for easier comparison
+
+6.November 2026
+- Updates situations - [PR #426](https://github.com/openTdataCH/ojp-demo-app-src/pull/426)
+  - use new OJP SDKs to reflect new PTSituation TextualContent structure
+  - ensure `TextualContent` texts follows the PtSituation element structure schema. Retain only the current language texts
+  - removes prev hacks and refactor situation displaying, use a shared component
+- Adds support for accesibile journeys - [Feature: TR with barrierefrei mode #396](https://github.com/openTdataCH/ojp-demo-app-src/issues/396), [PR #428](https://github.com/openTdataCH/ojp-demo-app-src/pull/428)
+  - adds an “Accessible journeys” checkbox in the advanced menu and save its selection in the URL via `is_accesible=yes` param
+  - adds `Shape #3` for accessible transfer and walking legs, using the shape provider’s accessibility option
+- Language Switcher - [GUI Language selector #423](https://github.com/openTdataCH/ojp-demo-app-src/issues/423), [PR #429](https://github.com/openTdataCH/ojp-demo-app-src/pull/429)
+  - adds language switcher in GUI
+
+5.November 2026
+- Fix via model - [Fix via param #417](https://github.com/openTdataCH/ojp-demo-app-src/issues/417), [PR #425](https://github.com/openTdataCH/ojp-demo-app-src/pull/425)
+  - clears trip via locations when via stop is removed
+
+2.November 2026
+- Fix station board platform - [PR #424](https://github.com/openTdataCH/ojp-demo-app-src/pull/424)
+  - use realtime info when available
+
 23.October 2026 - [PR #420](https://github.com/openTdataCH/ojp-demo-app-src/pull/420)
 - Update TimedLegs
   - fixed bug to use estimatedQuay instead of plannedQuay for real-time platform updates

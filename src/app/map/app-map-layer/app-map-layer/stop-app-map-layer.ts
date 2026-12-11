@@ -6,6 +6,8 @@ import { AnyPlace } from '../../../shared/models/place/place-builder';
 import { StopPlace } from '../../../shared/models/place/stop-place';
 
 export class StopAppMapLayer extends AppMapLayer {
+  protected override readonly lirResultsLimit = 5000;
+
   protected override annotateFeatureFromLocations(feature: GeoJSON.Feature, places: AnyPlace[]) {
     if (feature.properties === null) {
       return;

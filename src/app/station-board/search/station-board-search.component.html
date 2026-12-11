@@ -8,15 +8,15 @@
           <div class="flex-grow-1 mb-0">
             <journey-point-input
               [appStage]="this.userTripService.currentAppStage"
-              [place]="this.stopPlace"
-              [label]="'Station'"
+              [place]="this.searchPlace"
+              [label]="this.isCoordinateSearch ? 'Location' : 'Station'"
               [filterPlaceType]="'stop'"
               (selectedNewPlace)="onStopPlaceSelected($event)">
             </journey-point-input>
           </div>
         </div>
 
-        <ng-container *ngIf="(this.stopPlace === null) && (this.exampleStopPlaces.length > 0)">
+        <ng-container *ngIf="(this.searchPlace === null) && (this.exampleStopPlaces.length > 0)">
           <div class="mb-3">
             <div class="d-flex flex-wrap text-muted">
               <div class="me-2">examples:</div>
@@ -29,6 +29,21 @@
             </div>
           </div>
         </ng-container>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+          <sbb-checkbox [(ngModel)]="this.useRadius" (ngModelChange)="onRadiusChanged()" [disabled]="this.isCoordinateSearch">Search around</sbb-checkbox>
+          <input
+            sbbInput
+            type="number"
+            style="width: 100px;"
+            min="0"
+            step="any"
+            aria-label="Radius in metres"
+            [(ngModel)]="this.radius"
+            (ngModelChange)="onRadiusChanged()"
+            [disabled]="!this.useRadius" />
+          <span>m</span>
+        </div>
 
         <div class="mb-3 d-flex" *ngIf="!this.isEmbed">
           <div>
@@ -105,7 +120,7 @@
             <button
               class="btn btn-primary"
               type="button"
-              (click)="searchButtonClicked()"
+              (click)="searchSelectedPlace()"
               [disabled]="isSearchButtonDisabled()">
               <span
                 class="spinner-border spinner-border-sm"

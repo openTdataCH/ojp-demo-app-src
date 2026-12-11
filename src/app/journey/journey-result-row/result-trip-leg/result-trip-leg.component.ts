@@ -11,12 +11,14 @@ import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
 import { DEBUG_LEVEL, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION } from '../../../config/constants';
+import { getDialogConfig } from '../../../config/dialog-config';
 
 import { MapLegLineTypeColor } from '../../../config/map-colors';
 import { OJPHelpers, ServiceAttributeRenderModel } from '../../../helpers/ojp-helpers';
 
 import { MapService } from '../../../shared/services/map.service';
 import { UserTripService } from '../../../shared/services/user-trip.service';
+import { ShapeProviderService } from '../../../shared/services/shape-provider.service';
 import { LegStopPointData } from '../../../shared/components/service-stops.component';
 
 import { TripLegGeoController } from '../../../shared/controllers/trip-geo-controller';
@@ -90,6 +92,8 @@ interface LegInfoDataModel {
     
     useOtherProvider: boolean,
     showOtherProviderLineLabelId: string,
+    useThirdProvider: boolean,
+    showThirdProviderLineLabelId: string,
   }
 };
 
@@ -325,6 +329,14 @@ export class ResultTripLegComponent implements OnInit {
   public onClickShowOtherProviderMapLeg(checked: boolean) {
     if (this.legData?.map) {
       this.legData.map.showOtherProvider = checked;
+    }
+
+    this.redrawTripLeg();
+  }
+
+  public onClickShowThirdProviderMapLeg(checked: boolean) {
+    if (this.legData?.map) {
+      this.legData.map.showThirdProvider = checked;
     }
 
     this.redrawTripLeg();
@@ -663,6 +675,8 @@ export class ResultTripLegComponent implements OnInit {
 
       useOtherProvider: FLAG_USE_2nd_SHAPE_PROVIDER,
       showOtherProviderLineLabelId: 'show_provider2_line_' + legIdKey,
+      useThirdProvider: FLAG_USE_2nd_SHAPE_PROVIDER && this.userTripService.isAccessibleJourneysEnabled === true && ShapeProviderService.supportsThirdShape(leg),
+      showThirdProviderLineLabelId: 'show_provider3_line_' + legIdKey,
     };
   }
 
@@ -697,21 +711,21 @@ export class ResultTripLegComponent implements OnInit {
     const isFrom = endpointType === 'From';
     const place = isFrom ? this.legData.leg.fromPlace : this.legData.leg.toPlace;
     if (place?.geoPosition) {
-      this.mapService.tryToCenterAndZoomToPlace(place);
+      this.mapService.tryToCenterAndZoomToPlace(place, 16.0, { animate: false });
     } else {
       console.log('ERROR zoomToEndpoint - no location coords');
       console.log(location);
     }
   }
 
-  public zoomToIntermediaryPoint(idx: number) {
-    const newGeoPosition = this.legInfoDataModel.intermediaryLocationsData[idx].geoPosition;
-    if (newGeoPosition) {
-      const placeLocation = new PlaceLocation(newGeoPosition.longitude, newGeoPosition.latitude);
+  public zoomToIntermediateStop(stopPoint: LegStopPointData): void {
+    const geoPosition = stopPoint.geoPosition;
+    if (geoPosition !== null) {
+      const placeLocation = new PlaceLocation(geoPosition.longitude, geoPosition.latitude);
       this.mapService.tryToCenterAndZoomToPlace(placeLocation);
     } else {
-      console.log('ERROR zoomToIntermediaryPoint - no location coords');
-      console.log(this.legInfoDataModel.intermediaryLocationsData[idx]);
+      console.log('ERROR zoomToIntermediateStop - no location coords');
+      console.log(stopPoint);
     }
   }
 
@@ -772,14 +786,9 @@ export class ResultTripLegComponent implements OnInit {
       return;
     }
 
-    const dialogRef = this.popover.open(TripInfoResultPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-      maxWidth: '700px',
-    });
+    const dialogRef = this.popover.open(TripInfoResultPopoverComponent, getDialogConfig());
     dialogRef.afterOpened().subscribe(() => {
-      const popover = dialogRef.componentInstance as TripInfoResultPopoverComponent;
+      const popover = dialogRef.componentInstance;
       popover.fetchJourneyRef(journeyRef, this.userTripService.departureDate);
     });
   }
@@ -807,11 +816,7 @@ export class ResultTripLegComponent implements OnInit {
       return;
     }
 
-    const dialogRef = this.popover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.popover.open(DebugXmlPopoverComponent, getDialogConfig());
 
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as DebugXmlPopoverComponent
@@ -825,11 +830,7 @@ export class ResultTripLegComponent implements OnInit {
       return;
     }
 
-    const dialogRef = this.popover.open(DebugXmlPopoverComponent, {
-      position: { top: '20px' },
-      width: '50vw',
-      height: '90vh',
-    });
+    const dialogRef = this.popover.open(DebugXmlPopoverComponent, getDialogConfig());
 
     dialogRef.afterOpened().subscribe(() => {
       const popover = dialogRef.componentInstance as DebugXmlPopoverComponent;

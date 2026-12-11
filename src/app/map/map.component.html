@@ -1,4 +1,7 @@
 <div class="map_wrapper h-100" id="map_canvas"></div>
+<map-available-levels-control></map-available-levels-control>
+<map-debug-control></map-debug-control>
+<map-layers-legend-control [showCurrentTripControls]="true"></map-layers-legend-control>
 
 <div class="d-none">
     <!-- Popup shown when right-click mouse -->
@@ -11,6 +14,7 @@
                 <button type="button" class="btn btn-primary btn-sm" data-endpoint-type="From">From</button>
                 <button type="button" class="btn btn-primary btn-sm" data-endpoint-type="To">To</button>
                 <button type="button" class="btn btn-primary btn-sm" data-endpoint-type="Via">Via</button>
+                <a class="btn btn-primary btn-sm" data-departures-link>Departures</a>
             </div>
         </div>
     </div>
@@ -25,6 +29,7 @@
                 <button type="button" class="btn btn-primary btn-sm" data-endpoint-type="From">From</button>
                 <button type="button" class="btn btn-primary btn-sm" data-endpoint-type="To">To</button>
                 <button type="button" class="btn btn-primary btn-sm" data-endpoint-type="Via">Via</button>
+                <a class="btn btn-primary btn-sm" data-departures-link>Departures</a>
             </div>
         </div>
     </div>

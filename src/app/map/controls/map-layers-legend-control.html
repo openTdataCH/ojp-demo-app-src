@@ -1,0 +1,116 @@
+<ng-template #mapLayersLegendControl let-expandedByDefault="expandedByDefault">
+  <div class="maplibregl-ctrl maplibregl-ctrl-group map-control">
+    <div class="map-layers-legend-wrapper">
+      <div class="d-flex flex-row align-items-center map-layers-title-row">
+        <div class="flex-grow-1 map-layers-header">Map Layers</div>
+        <div>
+          <a class="content-collapse align-middle" href="#map_layers_body" data-bs-toggle="collapse"
+            [class.collapsed]="!expandedByDefault" [attr.aria-expanded]="expandedByDefault" aria-controls="map_layers_body">
+            <i class="bi bi-plus-circle"></i>
+            <i class="bi bi-dash-circle"></i>
+          </a>
+        </div>
+      </div>
+      <div class="collapse" [class.show]="expandedByDefault" id="map_layers_body">
+        <div class="d-flex flex-row map-layer-group-header">
+          <div class="flex-grow-1">OJP</div>
+          <div>
+            <a class="content-collapse align-middle" href="#map_layers_ojp_body" data-bs-toggle="collapse" aria-expanded="true" aria-controls="map_layers_ojp_body">
+              <i class="bi bi-plus-circle"></i>
+              <i class="bi bi-dash-circle"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="collapse show map-layer-group-body" id="map_layers_ojp_body">
+          <div *ngFor="let layer of this.ojpLayers" class="map-layer-data mb-2" [attr.data-map-layer-key]="layer.layerKey">
+            <ng-container *ngTemplateOutlet="layerControl; context: { $implicit: layer }"></ng-container>
+          </div>
+
+          <div class="d-flex flex-row">
+            <div class="flex-grow-1">Shared Mobility</div>
+            <div>
+              <a class="content-collapse collapsed align-middle" href="#map_layers_mobility_body" data-bs-toggle="collapse" aria-expanded="true" aria-controls="map_layers_mobility_body">
+                <i class="bi bi-plus-circle"></i>
+                <i class="bi bi-dash-circle"></i>
+              </a>
+            </div>
+          </div>
+
+          <div class="collapse mb-2" id="map_layers_mobility_body" style="margin-left: 8px;">
+            <div *ngFor="let layer of this.sharedMobilityLayers" class="map-layer-data" [attr.data-map-layer-key]="layer.layerKey">
+              <ng-container *ngTemplateOutlet="layerControl; context: { $implicit: layer }"></ng-container>
+            </div>
+          </div>
+
+          <div class="map-composite-pois">
+            <div class="d-flex flex-row">
+              <div class="flex-grow-1">
+                {{ this.otherPois.caption }} (z{{ this.mapLayerDefinitions[this.otherPois.layerKey].minZoom }}+)
+                <span class="layer-xml-info badge bg-info text-dark">XML</span>
+              </div>
+              <div>
+                <a class="content-collapse collapsed align-middle" href="#map_layers_pois_body" data-bs-toggle="collapse" aria-expanded="true" aria-controls="map_layers_pois_body">
+                  <i class="bi bi-plus-circle"></i>
+                  <i class="bi bi-dash-circle"></i>
+                </a>
+              </div>
+            </div>
+
+            <div class="collapse mb-2" style="margin-left: 8px;" id="map_layers_pois_body">
+              <div *ngFor="let category of this.otherPois.categories">
+                <label>
+                  <input type="checkbox" class="map-layer-poi align-middle" [attr.data-osm-tag]="category.tag">
+                  <span class="layer-text">{{ category.caption }}</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-container *ngIf="this.showCurrentTripControls">
+          <ng-container *ngTemplateOutlet="currentLayerGroup; context: { title: 'Current Trip', panelId: 'map_layers_current_trip_body', content: currentTripControls }"></ng-container>
+        </ng-container>
+
+        <ng-container *ngIf="this.currentServiceControls as serviceControls">
+          <ng-container *ngTemplateOutlet="currentLayerGroup; context: { title: 'Current Service', panelId: 'map_layers_current_service_body', content: serviceControls }"></ng-container>
+        </ng-container>
+
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #currentLayerGroup let-title="title" let-panelId="panelId" let-content="content">
+  <div class="d-flex flex-row map-layer-group-header mt-2">
+    <div class="flex-grow-1">{{ title }}</div>
+    <div>
+      <a class="content-collapse align-middle" [attr.href]="'#' + panelId" data-bs-toggle="collapse"
+        aria-expanded="true" [attr.aria-controls]="panelId">
+        <i class="bi bi-plus-circle"></i>
+        <i class="bi bi-dash-circle"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="collapse show map-layer-group-body" [id]="panelId">
+    <ng-container *ngTemplateOutlet="content"></ng-container>
+  </div>
+</ng-template>
+
+<ng-template #currentTripControls>
+  <label class="d-flex gap-1 align-items-center">
+    <input type="checkbox" class="map-style-layer-checkbox align-middle" data-map-layer-id="ojp-trip-leg-label">
+    <span class="layer-text">Leg labels</span>
+  </label>
+</ng-template>
+
+<ng-template #layerControl let-layer>
+  <div class="d-flex gap-1">
+    <label class="d-flex gap-1 align-items-start">
+      <input type="checkbox" class="map-layer-checkbox align-middle" [checked]="layer.checkedByDefault === true">
+      <span class="layer-text">{{ layer.caption }} (z{{ this.mapLayerDefinitions[layer.layerKey].minZoom }}+)</span>
+    </label>
+    <div><span class="layer-xml-info badge bg-info text-dark">XML</span></div>
+  </div>
+</ng-template>

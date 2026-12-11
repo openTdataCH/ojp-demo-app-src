@@ -4,6 +4,14 @@
   width: 1%;
 }
 
+.table:not(.table-compact) thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--bs-body-bg, #fff);
+  box-shadow: inset 0 -1px 0 var(--bs-border-color, #dee2e6);
+}
+
 .time-departure {
   font-weight: bold;
   font-size: 16px;
@@ -13,10 +21,23 @@
   font-size: 16px;
 }
 
-.time-delay {
+.time-delay,
+.stop-restriction {
   color: #c45f00;
 }
 
 .leg-platform-assistance {
   width: 30px;
+}
+
+.table-compact {
+  font-size: 13px;
+}
+
+.table-compact .stop-info {
+  font-size: inherit;
+}
+
+.table-compact .leg-platform-assistance {
+  width: 25px;
 }

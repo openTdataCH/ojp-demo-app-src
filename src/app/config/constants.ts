@@ -3,7 +3,7 @@ import { RasterLayerType } from '../shared/types/_all';
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
-import { POI_Restriction } from '../shared/models/place/poi';
+import { POI_Restriction, RestrictionPoiOSMTag } from '../shared/models/place/poi';
 
 type DEBUG_LEVEL_Type = 'DEBUG' | 'PROD'
 export const DEBUG_LEVEL: DEBUG_LEVEL_Type = (() => {
@@ -31,17 +31,9 @@ export const OJP_VERSION: OJP.OJP_VERSION = (() => {
 })();
 
 export const FLAG_USE_2nd_SHAPE_PROVIDER = (() => {
-  const userShape2 = queryParams.get('shape2');
-  const userShape2Param2 = queryParams.get('shapes');
-  if ((userShape2 !== null) || (userShape2Param2 !== null)) {
-    return true;
-  }
-
-  if (window.location.pathname.includes('ojp-demo-shapes')) {
-    return true;
-  }
-
-  return false;
+  const shapeFlagValue = queryParams.get('shapes');
+  const hasFlagEnabled = shapeFlagValue === 'yes';
+  return hasFlagEnabled;
 })();
 
 export type APP_STAGE = 'PROD' | 'INT' | 'TEST' | 'DEV'
@@ -79,7 +71,7 @@ export interface AppMapLayerOptions {
 export const MAP_APP_MAP_LAYERS: Record<string, AppMapLayerOptions> = {
   'stops': {
     LIR_Restriction_Type: 'stop',
-    minZoom: 11,
+    minZoom: 10,
     layer_ids: [
       'stops-circle',
       'stops-label',
@@ -200,6 +192,50 @@ export const MAP_APP_MAP_LAYERS: Record<string, AppMapLayerOptions> = {
   },
 }
 
+interface MapLegendLayer {
+  layerKey: string;
+  caption: string;
+  checkedByDefault?: boolean;
+  debugOnly?: boolean;
+}
+
+export const MAP_LEGEND_LAYERS: {
+  ojp: MapLegendLayer[];
+  sharedMobility: MapLegendLayer[];
+  otherPois: {
+    layerKey: string;
+    caption: string;
+    categories: { tag: RestrictionPoiOSMTag; caption: string }[];
+  };
+} = {
+  ojp: [
+    { layerKey: 'stops', caption: 'Stops', checkedByDefault: true },
+    { layerKey: 'addresses', caption: 'Addresses' },
+    { layerKey: 'topographic_places', caption: 'Topographic Places', debugOnly: true },
+  ],
+  sharedMobility: [
+    { layerKey: 'sharing_cars', caption: 'Shared Cars' },
+    { layerKey: 'sharing_bicycles', caption: 'Shared Bicycles' },
+    { layerKey: 'sharing_scooters', caption: 'Shared Scooters' },
+    { layerKey: 'charging_stations', caption: 'Charging Stations' },
+  ],
+  otherPois: {
+    layerKey: 'pois-ALL',
+    caption: 'Other POIs',
+    categories: [
+      { tag: 'service', caption: 'Service' },
+      { tag: 'shopping', caption: 'Shopping' },
+      { tag: 'leisure', caption: 'Leisure' },
+      { tag: 'catering', caption: 'Catering' },
+      { tag: 'public', caption: 'Public' },
+      { tag: 'parkride', caption: 'Parkride' },
+      { tag: 'accommodation', caption: 'Accommodation' },
+      { tag: 'sbb_services', caption: 'SBB Services' },
+      { tag: 'other', caption: 'Other' },
+    ],
+  },
+};
+
 export const MAP_RASTER_LAYERS: RasterLayerType[] = [
   {
     id: 'raster-swisstopo-imagery',
@@ -210,7 +246,7 @@ export const MAP_RASTER_LAYERS: RasterLayerType[] = [
     minZoom: 0,
     maxZoom: 19,
     rasterOpacity: 1.0,
-    beforeLayerId: 'waterName_stream_canal',
+    beforeLayerId: 'slot_before_first_labels',
   },
   {
     id: 'raster-swisstopo-pixelkarte',
@@ -237,32 +273,22 @@ export const MAP_RASTER_LAYERS: RasterLayerType[] = [
 ];
 
 export const MAP_HIDDEN_BASE_LAYER_IDS = [
-  'poi_journey_service-1-mobility',
-  'poi_journey_service-1',
-  'poi_journey_service-2',
-  'poi_journey_service-3',
+  'railstation_point',
+  'poi_journey_3',
+  'poi_journey_4',
   
-  'platform_1x_name',
+  'railstation_21_gen',
+  'railstation_12_22_gen',
 
-  'station_point_bus',
-  'station_point_chairlift-gondola',
-  'station_point_div',
-  'station_point_tram',
-  'station_skilift_OSM',
-  'station_1x_chairlift_fallback',
+  'railstation_1x',
+  'railstation_2x',
+  'railstation_3x',
+  'station_1x_skilift_osm',
   'station_1x_bus',
-  'station_1x_chairlift-gondola',
-  'station_ship_qfanas_picto',
+  'station_1x_gondola',
+  'station_1x_ship_gen',
   'station_1x_div',
   'station_2x_div',
-  'station_3x_div',
-
-  'stationRail_3x',
-  'stationRail_2x',
-  'stationRail_1x',
-  'stationRail_low',
-  'stationRail_medium',
-  'stationRail_top',
 ];
 
 export const TRIP_REQUEST_DEFAULT_NUMBER_OF_RESULTS = 5;

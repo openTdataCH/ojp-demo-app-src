@@ -4,7 +4,6 @@ import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
 import { BasePlace } from '../place';
-import { AnyPlaceResultSchema } from '../../types/_all';
 
 export class Address extends BasePlace {
   public publicCode: string;
@@ -27,40 +26,40 @@ export class Address extends BasePlace {
     this.houseNumber = null;
   }
 
-  public static initWithPlaceResultSchema(version: OJP.OJP_VERSION, placeResultSchema: AnyPlaceResultSchema): Address | null {
-    const isOJPv2 = version === '2.0';
-
-    const addressContainer = (() => {
-      if (isOJPv2) {
-        return (placeResultSchema as OJP_Types.PlaceResultSchema).place.address ?? null;
-      } else {
-        return (placeResultSchema as OJP_Types.OJPv1_LocationResultSchema).location.address ?? null;
-      }
-    })();
+  public static initWithLegacyPlaceResultSchema(placeResultSchema: OJP_Types.OJPv1_LocationResultSchema): Address | null {
+    const addressContainer: OJP_Types.OJPv1_AddressSchema | null = placeResultSchema.location.address ?? null;
     if (addressContainer === null) {
       return null;
     }
 
-    const geoPositioSchema = (() => {
-      if (isOJPv2) {
-        return (placeResultSchema as OJP_Types.PlaceResultSchema).place.geoPosition;
-      } else {
-        return (placeResultSchema as OJP_Types.OJPv1_LocationResultSchema).location.geoPosition;
-      }
-    })();
+    const geoPositioSchema = placeResultSchema.location.geoPosition;
     const geoPosition = new OJP.GeoPosition(geoPositioSchema);
     if (!geoPosition.isValid()) {
       return null;
     }
 
-    const placeName = (() => {
-      if (isOJPv2) {
-        return (placeResultSchema as OJP_Types.PlaceResultSchema).place.name.text;
-      } else {
-        return (placeResultSchema as OJP_Types.OJPv1_LocationResultSchema).location.locationName.text;
-      }
-    })();
+    // OJP1.0 returns always empty <ojp:LocationName />
+    const placeName = placeResultSchema.location.locationName.text ?? '';
+    const publicCode = addressContainer.addressCode;
+    const addressName = addressContainer.addressName.text;
 
+    const place = new Address(geoPosition.longitude, geoPosition.latitude, placeName, publicCode, addressName);
+    return place;
+  }
+
+  public static initWithPlaceResultSchema(placeResultSchema: OJP_Types.PlaceResultSchema): Address | null {
+    const addressContainer: OJP_Types.AddressSchema | null = placeResultSchema.place.address ?? null;
+    if (addressContainer === null) {
+      return null;
+    }
+
+    const geoPositioSchema = placeResultSchema.place.geoPosition;
+    const geoPosition = new OJP.GeoPosition(geoPositioSchema);
+    if (!geoPosition.isValid()) {
+      return null;
+    }
+
+    const placeName = placeResultSchema.place.name.text;
     const publicCode = addressContainer.publicCode;
     const addressName = addressContainer.name.text;
 

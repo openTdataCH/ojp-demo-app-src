@@ -23,6 +23,9 @@ import { JourneyResultsComponent } from './journey/journey-results/journey-resul
 import { JourneyResultRowComponent } from './journey/journey-result-row/journey-result-row.component'
 import { JourneySearchComponent } from './journey/journey-search/journey-search.component';
 import { MapComponent } from './map/map.component';
+import { MapAvailableLevelsControl } from './map/controls/map-available-levels-control';
+import { MapDebugControl } from './map/controls/map-debug-control';
+import { MapLayersLegendControl } from './map/controls/map-layers-legend-control';
 import { ResultTripLegComponent } from './journey/journey-result-row/result-trip-leg/result-trip-leg.component';
 import { SearchFormComponent } from './search-form/search-form.component';
 import { TripInfoResultPopoverComponent } from './journey/journey-result-row/result-trip-leg/trip-info-result-popover/trip-info-result-popover.component';
@@ -40,6 +43,7 @@ import { TripInfoResultComponent } from './trip-info/result/trip-info-result.com
 import { TripModeTypeComponent } from './search-form/trip-mode-type/trip-mode-type.component';
 
 import { ServiceStopsComponent } from './shared/components/service-stops.component';
+import { PtSituationsComponent } from './shared/components/pt-situations.component';
 
 import { ReportIssueComponent } from './shared/components/report-issue.component';
 
@@ -64,6 +68,9 @@ export function initLanguage(languageService: LanguageService): () => void {
     JourneyResultRowComponent,
     JourneySearchComponent,
     MapComponent,
+    MapAvailableLevelsControl,
+    MapDebugControl,
+    MapLayersLegendControl,
     ResultTripLegComponent,
     SearchFormComponent,
     TripModeTypeComponent,
@@ -87,6 +94,7 @@ export function initLanguage(languageService: LanguageService): () => void {
     EmbedStationBoardPopoverComponent,
 
     ServiceStopsComponent,
+    PtSituationsComponent,
 
     ReportIssueComponent,
     

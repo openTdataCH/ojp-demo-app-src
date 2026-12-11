@@ -2,6 +2,13 @@
     padding: 0px 16px 0px 4px;
 }
 
+.leg-icon {
+    display: block;
+    width: 40px;
+    height: 40px;
+    margin-inline: auto;
+}
+
 .service-line-number {
     font-size: 24px;
 }
@@ -11,7 +18,6 @@
 }
 
 .trip-heading {
-    margin-top: 2px;
     font-size: 20px;
 }
 
@@ -52,7 +58,3 @@
     background-color: #F5F5F5;
 }
 
-.tooltip-list {
-    margin-top: 16px;
-    margin-bottom: 8px;
-}

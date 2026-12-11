@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, Input, OnInit } from '@angular/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
 import { SbbIconRegistry } from '@sbb-esta/angular/icon';
@@ -9,7 +9,7 @@ import { TripInfoService } from '../trip-info.service';
 import { OJPHelpers, ServiceAttributeRenderModel } from '../../helpers/ojp-helpers';
 import { LegStopPointData } from '../../shared/components/service-stops.component';
 import { UserTripService } from '../../shared/services/user-trip.service';
-import { DEFAULT_APP_STAGE } from '../../config/constants';
+import { DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER } from '../../config/constants';
 import { TripInfoResult } from '../../shared/models/trip-info-result';
 import { JourneyService } from '../../shared/models/journey-service';
 import { StopPointHelpers } from '../../shared/models/stop-point-call';
@@ -29,7 +29,7 @@ interface PageModel {
   
   journeyExampleURL: string,
   journeyExampleCaption: string,
-  permalinkURL: string,
+  permalinkURL: string | null,
   trainFormationURL: string | null,
 
   serviceAttributes: ServiceAttributeRenderModel[],
@@ -47,10 +47,11 @@ interface PageModel {
   templateUrl: './trip-info-result.component.html',
 })
 export class TripInfoResultComponent implements OnInit, AfterViewInit {
+  @Input() showPermalink = true;
   public model: PageModel;
 
   constructor(
-    private tripInfoService: TripInfoService, 
+    private tripInfoService: TripInfoService,
     private userTripService: UserTripService, 
     private cdr: ChangeDetectorRef, 
     private iconRegistry: SbbIconRegistry, 
@@ -59,6 +60,7 @@ export class TripInfoResultComponent implements OnInit, AfterViewInit {
     this.model = <PageModel>{}
     
     this.model.tripInfoResult = null;
+    this.model.permalinkURL = null;
     this.model.stopPointsData = [];
     this.model.serviceAttributes = [];
 
@@ -77,6 +79,7 @@ export class TripInfoResultComponent implements OnInit, AfterViewInit {
 
   private updatePageModel(tripInfoResult: TripInfoResult | null) {
     this.model.tripInfoResult = tripInfoResult;
+    this.model.permalinkURL = null;
 
     if (tripInfoResult === null) {
       return;
@@ -94,6 +97,12 @@ export class TripInfoResultComponent implements OnInit, AfterViewInit {
     const service = JourneyService.initWithDatedJourneySchema(serviceSchema);
 
     this.model.journeyRef = serviceSchema.journeyRef;
+    let permalinkURL = './trip?ref=' + this.model.journeyRef + '&stage=' + this.userTripService.currentAppStage;
+    if (FLAG_USE_2nd_SHAPE_PROVIDER) {
+      permalinkURL += '&shapes=yes';
+    }
+    this.model.permalinkURL = permalinkURL;
+
     this.model.operatingDayRef = serviceSchema.operatingDayRef ?? 'n/a (serviceDay)';
 
     const fromStop = tripInfoResult.calls[0];
@@ -184,13 +193,7 @@ export class TripInfoResultComponent implements OnInit, AfterViewInit {
     const toStopPointName = toStopPoint.stopPointName;
     this.model.journeyExampleCaption = fromStopPointName + ' -> ' + toStopPointName;
     
-    this.updateURLs();
-
     // otherwise we get ExpressionChangedAfterItHasBeenCheckedError
     this.cdr.detectChanges();
-  }
-
-  private updateURLs() {
-    this.model.permalinkURL = './trip?ref=' + this.model.journeyRef + '&stage=' + this.userTripService.currentAppStage;
   }
 }

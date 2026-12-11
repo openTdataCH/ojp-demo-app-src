@@ -3,13 +3,11 @@ import { Component, OnInit } from '@angular/core';
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
-import { DEBUG_LEVEL, MAP_RASTER_LAYERS, OJP_VERSION } from '../../config/constants';
-import { RasterLayerType } from '../types/_all';
+import { FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION } from '../../config/constants';
 
 type PageModel = {
   lastUpdate: string,
-  isTopograhicPlaceMapLayerEnabled: boolean,
-  rasterLayers: RasterLayerType[],
+  shapesEnabled: boolean,
   mapSDK_Versions: {
     ojp: string,
     ojpSharedTypes: string,
@@ -30,12 +28,9 @@ export class WebFooterComponent implements OnInit {
   public model: PageModel;
 
   constructor() {
-    const isTopograhicPlaceMapLayerEnabled = DEBUG_LEVEL === 'DEBUG';
-
     this.model = {
-      lastUpdate: '30.Oct 2026',
-      isTopograhicPlaceMapLayerEnabled: isTopograhicPlaceMapLayerEnabled,
-      rasterLayers: MAP_RASTER_LAYERS,
+      lastUpdate: '11.December 2026',
+      shapesEnabled: FLAG_USE_2nd_SHAPE_PROVIDER,
       mapSDK_Versions: {
         ojp: OJP.SDK_VERSION,
         ojpSharedTypes: OJP_Types.VERSION,
@@ -47,12 +42,20 @@ export class WebFooterComponent implements OnInit {
         ojpSDK_SharedTypes: 'https://github.com/openTdataCH/ojp-shared-types/blob/main/CHANGELOG.md',
       },
     }
-    
-    // Disable all-together (i.e. the feature is not ready yet)
-    // this.model.isTopograhicPlaceMapLayerEnabled = false;
   }
 
   ngOnInit() {
 
+  }
+
+  public onShapesChanged(enabled: boolean): void {
+    const url = new URL(window.location.href);
+    if (enabled) {
+      url.searchParams.set('shapes', 'yes');
+    } else {
+      url.searchParams.delete('shapes');
+    }
+
+    window.location.assign(url.toString());
   }
 }

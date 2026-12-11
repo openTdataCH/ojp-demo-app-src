@@ -1,15 +1,16 @@
-import { Component, OnInit } from '@angular/core';
-import { SbbDialog } from '@sbb-esta/angular/dialog';
+import { Component, OnInit, ViewChild } from '@angular/core';
 
 import mapgl from 'maplibre-gl'
 
+import { FLAG_USE_2nd_SHAPE_PROVIDER } from '../../config/constants';
 import { MapService } from '../../shared/services/map.service';
-import { UserTripService } from '../../shared/services/user-trip.service';
 import { TripInfoService } from '../trip-info.service';
 
 import { StopEventServiceRenderer as JourneyServiceRenderer } from '../../station-board/map/stop-event-service-renderer/stop-event-service-renderer';
 import { MapHelpers } from '../../map/helpers/map.helpers';
-import { LanguageService } from '../../shared/services/language.service';
+import { MapAvailableLevelsControl } from '../../map/controls/map-available-levels-control';
+import { MapDebugControl } from '../../map/controls/map-debug-control';
+import { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { GeoPositionBBOX } from '../../shared/models/geo/geoposition-bbox';
 
 @Component({
@@ -18,18 +19,22 @@ import { GeoPositionBBOX } from '../../shared/models/geo/geoposition-bbox';
   styleUrls: ['./trip-info-map.component.scss']
 })
 export class TripInfoMapComponent implements OnInit {
+  @ViewChild(MapAvailableLevelsControl, { static: true }) private mapAvailableLevelsControl!: MapAvailableLevelsControl;
+  @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
+  @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
+
+  public readonly showLinkProjectionControls = FLAG_USE_2nd_SHAPE_PROVIDER;
   public mapLoadingPromise: Promise<mapgl.Map> | null;
   private journeyServiceRenderer: JourneyServiceRenderer | null
+  private externalJourneyServiceRenderer: JourneyServiceRenderer | null;
 
   constructor(
-    private userTripService: UserTripService,
     private mapService: MapService,
-    private debugXmlPopover: SbbDialog,
-    private tripInfoService: TripInfoService,
-    private languageService: LanguageService,
+    public tripInfoService: TripInfoService,
   ) {
     this.mapLoadingPromise = null;
     this.journeyServiceRenderer = null;
+    this.externalJourneyServiceRenderer = null;
   }
 
   ngOnInit(): void {
@@ -42,16 +47,26 @@ export class TripInfoMapComponent implements OnInit {
     })
 
     this.tripInfoService.tripInfoResultUpdated.subscribe(tripInfoResult => {
-      // Wait for the map to load
       this.mapLoadingPromise?.then(map => {
         if (tripInfoResult === null) {
           this.journeyServiceRenderer?.resetStopEventLayers();
+          this.externalJourneyServiceRenderer?.resetStopEventLayers();
         } else {
           this.journeyServiceRenderer?.drawTripInfoResult(tripInfoResult);
-          this.zoomToJourneyService();
+          this.zoomToJourneyService(map);
         }
       });
     })
+
+    this.tripInfoService.externalTripInfoResultUpdated.subscribe(tripInfoResult => {
+      this.mapLoadingPromise?.then(map => {
+        if (tripInfoResult === null) {
+          this.externalJourneyServiceRenderer?.resetStopEventLayers();
+        } else {
+          this.externalJourneyServiceRenderer?.drawTripInfoResult(tripInfoResult);
+        }
+      });
+    });
 
     this.mapService.newMapBoundsRequested.subscribe(mapData => {
       this.mapLoadingPromise?.then(map => {
@@ -69,6 +84,7 @@ export class TripInfoMapComponent implements OnInit {
         this.mapService.zoomToLocation(map, {
           lnglat: geoPosition.asLngLat(),
           zoom: 16,
+          animate: false,
         })
       });
     })
@@ -77,15 +93,15 @@ export class TripInfoMapComponent implements OnInit {
   private initMap() {
     const map = this.mapService.createMap('map_canvas_trip_info');
     
-    this.mapLoadingPromise = new Promise<mapgl.Map>((resolve, reject) => {
-      map.on('load', ev => {
+    this.mapLoadingPromise = new Promise<mapgl.Map>(resolve => {
+      map.once('style.load', () => {
+        this.onMapStyleReady(map);
         resolve(map);
-        this.onMapLoad(map);
       });
     });
   }
 
-  private zoomToJourneyService() {
+  private zoomToJourneyService(map: mapgl.Map) {
     const geojsonFeatures = this.journeyServiceRenderer?.geojsonFeatures ?? [];
     if (geojsonFeatures.length < 2) {
       return;
@@ -99,20 +115,40 @@ export class TripInfoMapComponent implements OnInit {
     }
 
     const bounds = new mapgl.LngLatBounds(bbox.asFeatureBBOX());
-    const mapData = {
-      bounds: bounds,
-    }
-    this.mapService.newMapBoundsRequested.emit(mapData);
+    this.mapService.zoomToBounds(map, {
+      bounds,
+      disableEase: true,
+    });
   }
 
-  private onMapLoad(map: mapgl.Map) {
-    this.mapService.addControls(map, this.debugXmlPopover, this.userTripService, this.languageService);
+  private onMapStyleReady(map: mapgl.Map) {
+    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl, this.mapAvailableLevelsControl);
 
     this.addMapListeners(map);
 
     this.mapService.addRasterLayers(map);
 
     this.journeyServiceRenderer = new JourneyServiceRenderer(map);
+    this.externalJourneyServiceRenderer = new JourneyServiceRenderer(map, {
+      sourceID: 'external-trip-info-data',
+      routeColor: '#E87500',
+    });
+    this.updateLinkProjectionVisibility();
+  }
+
+  public onDefaultLinkProjectionChanged(visible: boolean): void {
+    this.tripInfoService.defaultLinkProjectionVisible = visible;
+    this.updateLinkProjectionVisibility();
+  }
+
+  public onExternalLinkProjectionChanged(visible: boolean): void {
+    this.tripInfoService.externalLinkProjectionVisible = visible;
+    this.updateLinkProjectionVisibility();
+  }
+
+  private updateLinkProjectionVisibility() {
+    this.journeyServiceRenderer?.setVisible(this.tripInfoService.defaultLinkProjectionVisible);
+    this.externalJourneyServiceRenderer?.setVisible(this.tripInfoService.externalLinkProjectionVisible);
   }
 
   private addMapListeners(map: mapgl.Map) {

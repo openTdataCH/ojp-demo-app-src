@@ -7,13 +7,19 @@
   cursor: pointer;
 }
 
-.location-hover:hover {
-  cursor: pointer;
+.shape-option .form-check-input {
+  margin-top: 0;
 }
 
-.tooltip-list {
-  margin-top: 16px;
-  margin-bottom: 8px;
+.shape-option > div,
+.shape-option sbb-tooltip {
+  display: flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.location-hover:hover {
+  cursor: pointer;
 }
 
 .leg-left-side {
@@ -58,10 +64,6 @@
 
 .occupancy svg {
   width: 24px;
-}
-
-.leg-intermediate .leg-platform-assistance {
-  width: 25px;
 }
 
 .occupancy-icon {

@@ -206,7 +206,7 @@ export class OJPHelpers {
     return mapPlaces;
   }
 
-  public static parseAnySituationsContext(sanitizer: DomSanitizer, version: OJP.OJP_VERSION, responseContextSchema: AnyResponseContextSchema | undefined): Record<string, SituationContent[]> {
+  public static parseAnySituationsContext(sanitizer: DomSanitizer, version: OJP.OJP_VERSION, responseContextSchema: AnyResponseContextSchema | undefined, language: OJP.Language): Record<string, SituationContent[]> {
     if (responseContextSchema === undefined) {
       return {};
     }
@@ -215,7 +215,7 @@ export class OJPHelpers {
 
     const situationsSchema: AnyPtSituationElement[] = responseContextSchema.situations?.ptSituation ?? [];
     situationsSchema.forEach(situationsSchema => {
-      const situationContentData = SituationContent.initWithAnySituationSchema(sanitizer, version, situationsSchema);
+      const situationContentData = SituationContent.initWithAnySituationSchema(sanitizer, version, situationsSchema, language);
       if (situationContentData.length > 0) {
         const situationNumber = situationContentData[0].situationNumber;
         mapSituations[situationNumber] = situationContentData;
@@ -338,8 +338,11 @@ export class OJPHelpers {
             show: true,
             showPreciseLine: !TripLegGeoController.shouldUseBeeline(leg),
             showOtherProvider: false,
+            showThirdProvider: false,
             legShapeResult: null,
             legShapeError: null,
+            thirdLegShapeResult: null,
+            thirdLegShapeError: null,
           }
         };
         return legData;
@@ -443,7 +446,7 @@ export class OJPHelpers {
     const newQueryParams = new URLSearchParams();
 
     const queryParams = new URLSearchParams(document.location.search);
-    const qsKeys = ['v', 'stage'];
+    const qsKeys = ['v', 'stage', 'shapes'];
     qsKeys.forEach(key => {
       const paramValue = queryParams.get(key);
       if (paramValue !== null) {
