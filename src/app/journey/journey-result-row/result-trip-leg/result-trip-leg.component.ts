@@ -711,7 +711,7 @@ export class ResultTripLegComponent implements OnInit {
     const isFrom = endpointType === 'From';
     const place = isFrom ? this.legData.leg.fromPlace : this.legData.leg.toPlace;
     if (place?.geoPosition) {
-      this.mapService.tryToCenterAndZoomToPlace(place);
+      this.mapService.tryToCenterAndZoomToPlace(place, 16.0, { animate: false });
     } else {
       console.log('ERROR zoomToEndpoint - no location coords');
       console.log(location);

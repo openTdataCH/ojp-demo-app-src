@@ -224,7 +224,7 @@ export class JourneyPointInputComponent implements OnInit {
 
   public handleTapOnMapButton() {
     if (this._currentRenderPlaceResult) {
-      this.mapService.tryToCenterAndZoomToPlace(this._currentRenderPlaceResult.place);
+      this.mapService.tryToCenterAndZoomToPlace(this._currentRenderPlaceResult.place, undefined, { animate: false });
     }
   }
 

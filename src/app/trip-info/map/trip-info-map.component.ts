@@ -82,6 +82,7 @@ export class TripInfoMapComponent implements OnInit {
         this.mapService.zoomToLocation(map, {
           lnglat: geoPosition.asLngLat(),
           zoom: 16,
+          animate: false,
         })
       });
     })
