@@ -8,6 +8,9 @@ OJP-Demo URL: https://opentdatach.github.io/ojp-demo-app/
 - Map floor switcher - [PR #439](https://github.com/openTdataCH/ojp-demo-app-src/pull/439)
   - adds map floor controller based on the viewport coords and zoom level
   - harmonize map animation and transitions
+- New report issue mechanism - [PR #411](https://github.com/openTdataCH/ojp-demo-app-src/pull/411)
+  - adds `new-issue-flow` flag to allow reporting of journey search issues via Github issues
+  - keep current in-app reporting form as the default
 
 4.December 2026
 - Update map layers - [PR #487](https://github.com/openTdataCH/ojp-demo-app-src/pull/438)
