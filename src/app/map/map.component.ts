@@ -7,6 +7,7 @@ import { IMapBoundsData, MapService } from '../shared/services/map.service';
 import { UserTripService } from '../shared/services/user-trip.service';
 
 import { TripRenderController } from './controllers/trip-render-controller';
+import { MapAvailableLevelsControl } from './controls/map-available-levels-control';
 import { MapDebugControl } from './controls/map-debug-control';
 import { MapLayersLegendControl } from './controls/map-layers-legend-control';
 import { LanguageService } from '../shared/services/language.service';
@@ -20,6 +21,7 @@ import { JourneyPointType } from '../shared/types/_all';
   styleUrls: ['./map.component.scss']
 })
 export class MapComponent implements OnInit, AfterViewInit {
+  @ViewChild(MapAvailableLevelsControl, { static: true }) private mapAvailableLevelsControl!: MapAvailableLevelsControl;
   @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
   @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
 
@@ -192,7 +194,7 @@ export class MapComponent implements OnInit, AfterViewInit {
   }
 
   private onMapLoad(map: mapgl.Map) {
-    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl);
+    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl, this.mapAvailableLevelsControl);
 
     map.on('contextmenu', (ev: mapgl.MapMouseEvent) => {
       this.showPickupPopup(map, ev.lngLat);

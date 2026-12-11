@@ -1,0 +1,16 @@
+.map-floor-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--map-navigation-control-width);
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.map-floor-select select {
+  min-width: 3.5rem;
+  height: 30px;
+  padding-inline-start: 6px;
+  color: inherit;
+}

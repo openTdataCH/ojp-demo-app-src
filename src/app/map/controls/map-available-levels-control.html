@@ -1,0 +1,10 @@
+<ng-template #mapAvailableLevelsControl let-levels="levels" let-selectedLevel="selectedLevel" let-selectLevel="selectLevel">
+  <div class="maplibregl-ctrl maplibregl-ctrl-group map-floor-control" [class.d-none]="levels.length === 0">
+    <label class="map-floor-select">
+      Floor:
+      <select #floorSelect (change)="selectLevel(levels[floorSelect.selectedIndex])">
+        <option *ngFor="let level of levels" [selected]="level === selectedLevel">{{ level }}</option>
+      </select>
+    </label>
+  </div>
+</ng-template>

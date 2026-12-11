@@ -1,16 +1,17 @@
-<ng-template #mapLayersLegendControl>
+<ng-template #mapLayersLegendControl let-expandedByDefault="expandedByDefault">
   <div class="maplibregl-ctrl maplibregl-ctrl-group map-control">
     <div class="map-layers-legend-wrapper">
       <div class="d-flex flex-row align-items-center map-layers-title-row">
         <div class="flex-grow-1 map-layers-header">Map Layers</div>
         <div>
-          <a class="content-collapse align-middle" href="#map_layers_body" data-bs-toggle="collapse" aria-expanded="true" aria-controls="map_layers_body">
+          <a class="content-collapse align-middle" href="#map_layers_body" data-bs-toggle="collapse"
+            [class.collapsed]="!expandedByDefault" [attr.aria-expanded]="expandedByDefault" aria-controls="map_layers_body">
             <i class="bi bi-plus-circle"></i>
             <i class="bi bi-dash-circle"></i>
           </a>
         </div>
       </div>
-      <div class="collapse show" id="map_layers_body">
+      <div class="collapse" [class.show]="expandedByDefault" id="map_layers_body">
         <div class="d-flex flex-row map-layer-group-header">
           <div class="flex-grow-1">OJP</div>
           <div>

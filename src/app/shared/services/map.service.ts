@@ -4,6 +4,7 @@ import mapgl from 'maplibre-gl';
 import type { AnySDK } from 'ojp-sdk';
 
 import { MapHelpers } from '../../map/helpers/map.helpers'
+import type { MapAvailableLevelsControl } from '../../map/controls/map-available-levels-control';
 import type { MapDebugControl } from '../../map/controls/map-debug-control';
 import type { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { TripGeoController } from '../controllers/trip-geo-controller';
@@ -16,6 +17,17 @@ import { APP_CONFIG } from '../../config/app-config';
 
 const MAP_DIM_OVERLAY_ID = 'blank-white-background';
 const BASEMAP_OPACITY_SESSION_KEY = 'ojp.basemapOpacity';
+const BASEMAP_CHANGED_EVENT = 'basemapchange';
+const AVAILABLE_LEVELS_URL = 'https://walking.geops.io/availableLevels';
+const AVAILABLE_LEVELS_ZOOM_THRESHOLD = 15;
+
+export type AvailableLevel = number | '2D';
+
+interface AvailableLevelsResponse {
+  properties: {
+    availableLevels: AvailableLevel[];
+  };
+}
 
 export interface IMapBoundsData {
   bounds: mapgl.LngLatBounds
@@ -27,12 +39,14 @@ export interface IMapBoundsData {
 export interface IMapLocationZoomData {
   lnglat: mapgl.LngLatLike
   zoom: number
+  animate?: boolean
 }
 
 @Injectable( {providedIn: 'root'} )
 export class MapService {
   public newMapBoundsRequested = new EventEmitter<IMapBoundsData>();
   public newMapCenterAndZoomRequested = new EventEmitter<IMapLocationZoomData>();
+  public availableLevelsChanged = new EventEmitter<{ map: mapgl.Map; levels: AvailableLevel[] }>();
 
   public initialMapCenter: mapgl.LngLat | null
   public initialMapZoom: number | null
@@ -55,6 +69,9 @@ export class MapService {
       container: elementID,
       style: mapStyleURL,
       bounds: mapBounds,
+      maxPitch: 0,
+      dragRotate: false,
+      touchPitch: false,
       attributionControl: {
         compact: true,
         customAttribution: [
@@ -62,8 +79,13 @@ export class MapService {
         ]
       },
     });
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
 
     map.once('style.load', () => {
+      if (map.getBearing() !== 0) {
+        map.setBearing(0);
+      }
       this.hideBaseLayers(map);
       this.addBlankBackgroundLayer(map);
     });
@@ -81,7 +103,92 @@ export class MapService {
       });
     }
 
+    this.addAvailableLevelsHandler(map);
     return map;
+  }
+
+  private addAvailableLevelsHandler(map: mapgl.Map): void {
+    let supportsFloorLevels = true;
+    let loadedBbox: string | null = null;
+    let pendingRequest: { bbox: string; controller: AbortController } | null = null;
+
+    const cancelPendingRequest = () => {
+      if (pendingRequest !== null) {
+        pendingRequest.controller.abort();
+        pendingRequest = null;
+      }
+    };
+
+    const clearAvailableLevels = () => {
+      cancelPendingRequest();
+      if (loadedBbox !== null) {
+        loadedBbox = null;
+        this.availableLevelsChanged.emit({ map, levels: [] });
+      }
+    };
+
+    map.on(BASEMAP_CHANGED_EVENT, (event: { supportsFloorLevels: boolean }) => {
+      supportsFloorLevels = event.supportsFloorLevels;
+      if (!supportsFloorLevels) {
+        clearAvailableLevels();
+      }
+    });
+    map.on('movestart', cancelPendingRequest);
+    map.once('remove', cancelPendingRequest);
+    map.on('idle', async () => {
+      if (!supportsFloorLevels) {
+        return;
+      }
+      if (map.getZoom() <= AVAILABLE_LEVELS_ZOOM_THRESHOLD) {
+        clearAvailableLevels();
+        return;
+      }
+
+      const bounds = map.getBounds();
+      const southWest = `${bounds.getSouth().toFixed(5)},${bounds.getWest().toFixed(5)}`;
+      const northEast = `${bounds.getNorth().toFixed(5)},${bounds.getEast().toFixed(5)}`;
+      const bbox = `${southWest}|${northEast}`;
+      if (bbox === pendingRequest?.bbox) {
+        return;
+      }
+
+      cancelPendingRequest();
+      if (bbox === loadedBbox) {
+        return;
+      }
+
+      const controller = new AbortController();
+      pendingRequest = { bbox, controller };
+
+      try {
+        const response = await fetch(`${AVAILABLE_LEVELS_URL}?bbox=${bbox}`, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data: AvailableLevelsResponse = await response.json();
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        const levels = data.properties?.availableLevels;
+        if (!Array.isArray(levels)) {
+          throw new Error('Missing availableLevels in the response');
+        }
+        loadedBbox = bbox;
+        this.availableLevelsChanged.emit({ map, levels });
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        console.warn('Could not load available map levels.', error);
+      } finally {
+        if (pendingRequest?.controller === controller) {
+          pendingRequest = null;
+        }
+      }
+    });
   }
 
   private addBlankBackgroundLayer(map: mapgl.Map) {
@@ -123,10 +230,11 @@ export class MapService {
     });
   }
 
-  public tryToCenterAndZoomToPlace(place: AnyPlace, zoomValue: number = 16.0) {
+  public tryToCenterAndZoomToPlace(place: AnyPlace, zoomValue: number = 16.0, options?: { animate: boolean }) {
     this.newMapCenterAndZoomRequested.emit({
       lnglat: place.geoPosition.asLngLat(),
       zoom: zoomValue,
+      animate: options?.animate,
     });
   }
 
@@ -196,6 +304,8 @@ export class MapService {
     } else if (mapData.disableEase) {
       options.duration = 0;
     }
+
+    options.animate = false;
 
     map.fitBounds(bounds, options);
   }
@@ -280,7 +390,8 @@ export class MapService {
   public zoomToLocation(map: mapgl.Map, mapData: IMapLocationZoomData) {
     map.flyTo({
       center: mapData.lnglat,
-      zoom: mapData.zoom
+      zoom: mapData.zoom,
+      animate: mapData.animate,
     });
   }
 
@@ -288,6 +399,7 @@ export class MapService {
     map: mapgl.Map,
     debugControl: MapDebugControl,
     layersLegendControl: MapLayersLegendControl,
+    availableLevelsControl: MapAvailableLevelsControl,
   ) {
     if (debugControl.isDestroyed || layersLegendControl.isDestroyed) {
       return;
@@ -298,6 +410,9 @@ export class MapService {
       visualizePitch: false
     });
     map.addControl(navigationControl, 'bottom-right');
+    if (!availableLevelsControl.isDestroyed) {
+      this.addTemplateControl(map, availableLevelsControl.createView(map), 'bottom-right');
+    }
 
     const scaleControl = new mapgl.ScaleControl({
         maxWidth: 200,
@@ -325,7 +440,8 @@ export class MapService {
       return debugControl.connect(container, map);
     });
 
-    this.addTemplateControl(map, layersLegendControl.createView(), 'top-right', container => {
+    const legendView = layersLegendControl.createView(map.getContainer().clientWidth);
+    this.addTemplateControl(map, legendView, 'top-right', container => {
       return layersLegendControl.connect(container, map);
     });
   }
@@ -396,6 +512,7 @@ export class MapService {
   }
 
   private setBasemap(map: mapgl.Map, mapType: string): void {
+    let supportsFloorLevels = true;
     MAP_RASTER_LAYERS.forEach(rasterLayerDef => {
       if (map.getLayer(rasterLayerDef.id) === undefined) {
         console.error(
@@ -408,8 +525,10 @@ export class MapService {
       let rasterVisibility: 'visible' | 'none' = 'none';
       if (rasterLayerDef.id === mapType) {
         rasterVisibility = 'visible';
+        supportsFloorLevels = false;
       }
       map.setLayoutProperty(rasterLayerDef.id, 'visibility', rasterVisibility);
     });
+    map.fire(BASEMAP_CHANGED_EVENT, { supportsFloorLevels });
   }
 }

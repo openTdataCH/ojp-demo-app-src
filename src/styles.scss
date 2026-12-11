@@ -77,6 +77,38 @@
   padding: 8px;
 }
 
+.maplibregl-ctrl-bottom-right {
+  --map-navigation-control-width: 40px;
+  display: grid;
+  grid-template-columns: auto calc(var(--map-navigation-control-width) + 10px);
+  align-items: end;
+  justify-items: end;
+
+  > .maplibregl-ctrl-group {
+    grid-area: 1 / 2;
+    border-radius: 0;
+
+    button.maplibregl-ctrl-zoom-in,
+    button.maplibregl-ctrl-zoom-out {
+      width: var(--map-navigation-control-width);
+      height: var(--map-navigation-control-width);
+      border-radius: 0;
+    }
+  }
+
+  > .map-floor-control {
+    grid-area: 1 / 1;
+  }
+
+  > .maplibregl-ctrl-attrib {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+
+.maplibregl-ctrl-bottom-right > .maplibregl-ctrl-attrib.maplibregl-compact {
+  margin-right: calc(10px + (var(--map-navigation-control-width) - 24px) / 2);
+}
+
 .popup-picker-header {
   font-size: 15px;
 }
