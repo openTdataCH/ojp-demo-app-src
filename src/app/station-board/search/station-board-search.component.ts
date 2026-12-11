@@ -12,7 +12,7 @@ import * as GeoJSON from 'geojson';
 import * as OJP_Types from 'ojp-shared-types';
 import * as OJP from 'ojp-sdk';
 
-import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
+import { APP_STAGE, APP_STAGEs, DEFAULT_APP_STAGE, FLAG_NEW_ISSUE_FLOW, FLAG_USE_2nd_SHAPE_PROVIDER, OJP_VERSION, REQUESTOR_REF } from '../../config/constants';
 import { getDialogConfig } from '../../config/dialog-config';
 
 import { OJPHelpers } from '../../helpers/ojp-helpers';
@@ -495,6 +495,9 @@ export class StationBoardSearchComponent implements OnInit, OnDestroy {
 
     if (FLAG_USE_2nd_SHAPE_PROVIDER) {
       queryParams.set('shapes', 'yes');
+    }
+    if (FLAG_NEW_ISSUE_FLOW) {
+      queryParams.set('new-issue-flow', 'yes');
     }
 
     return queryParams;

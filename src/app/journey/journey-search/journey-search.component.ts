@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 
 import { AppService } from '../../shared/services/app.service';
 import { UserTripService } from '../../shared/services/user-trip.service';
-import { APP_STAGE, DEFAULT_APP_STAGE, FLAG_USE_2nd_SHAPE_PROVIDER } from '../../config/constants';
+import { APP_STAGE, DEFAULT_APP_STAGE, FLAG_NEW_ISSUE_FLOW, FLAG_USE_2nd_SHAPE_PROVIDER } from '../../config/constants';
 import { OJPHelpers } from '../../helpers/ojp-helpers';
 
 @Component({
@@ -41,6 +41,9 @@ export class JourneySearchComponent implements OnInit {
 
     if (FLAG_USE_2nd_SHAPE_PROVIDER) {
       queryParams['shapes'] = 'yes';
+    }
+    if (FLAG_NEW_ISSUE_FLOW) {
+      queryParams['new-issue-flow'] = 'yes';
     }
 
     return queryParams;

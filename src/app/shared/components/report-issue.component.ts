@@ -1,138 +1,158 @@
-import { AfterViewInit, Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Component, Inject, inject } from '@angular/core';
+import { FormBuilder, Validators } from '@angular/forms';
+import { SBB_DIALOG_DATA } from '@sbb-esta/angular/dialog';
 
 import * as OJP from 'ojp-sdk';
 
-import { CreateIssueBody } from '../types/_all';
 import { HTTP_Service } from '../services/http.service';
-import { OJP_VERSION } from '../../config/constants';
-
-interface PageModel {
-  issueButtonCaption: string
-  issueCreationState: 'IDLE' | 'PROCESSING' | 'DONE'
-  issueURL: string | null,
-  projects: {
-    key: string
-    caption: string
-  }[],
-};
+import { UserTripService } from '../services/user-trip.service';
+import type { CreateIssueBody } from '../types/_all';
+import { FLAG_NEW_ISSUE_FLOW, OJP_VERSION } from '../../config/constants';
 
 @Component({
   selector: 'report-issue',
-  // styleUrls: ['./report-issue.componentt.scss'],
   templateUrl: './report-issue.component.html',
 })
-export class ReportIssueComponent implements OnInit, AfterViewInit {
-  public requestInfo: OJP.RequestInfo | null;
-  public model: PageModel;
+export class ReportIssueComponent {
+  public readonly useNewIssueFlow = FLAG_NEW_ISSUE_FLOW;
+  public readonly issueTitle: string;
+  public isLoading = false;
+  public errorMessage: string | null = null;
+  public gistLinks: { request: string; response: string } | null = null;
 
-  public form: FormGroup;
+  public readonly issueProjects = [
+    { key: 'ojp2_backend_issues', caption: 'OJP 2.0 Backend Issues' },
+    { key: 'ojp_siri_sx_current', caption: 'OJP DemoApp' },
+  ];
+  public readonly issueForm = inject(FormBuilder).nonNullable.group({
+    issueReporter: ['', Validators.required],
+    issueTitle: ['', Validators.required],
+    issueDescription: ['', Validators.required],
+    projectId: ['ojp2_backend_issues'],
+  });
+  public issueURL: string | null = null;
 
-  private metadataRows: string[];
-  
-  constructor(private httpService: HTTP_Service, private fb: FormBuilder) {
-    this.requestInfo = null;
-    this.model = {
-      issueButtonCaption: 'Create Issue',
-      issueCreationState: 'IDLE',
-      issueURL: null,
-      projects: [
-        { key: 'ojp2_backend_issues', caption: 'OJP 2.0 Backend Issues', },
-        { key: 'ojp_siri_sx_current', caption: 'OJP DemoApp', },
-      ],
-    };
+  public metadataRows: string[];
 
-    this.form = this.fb.group({
-      issueReporter: ['', Validators.required],
-      issueTitle: ['', Validators.required],
-      issueDescription: ['', Validators.required],
-      projectId: ['ojp2_backend_issues'],
-    });
-
-    this.metadataRows = [];
-  }
-
-  ngOnInit(): void {
-
-  }
-
-  ngAfterViewInit(): void {
-    
-  }
-
-  public async onSubmit() {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
+  constructor(
+    private httpService: HTTP_Service,
+    private userTripService: UserTripService,
+    @Inject(SBB_DIALOG_DATA) private requestInfo: OJP.RequestInfo | null,
+  ) {
+    let issueTitle = '[TR issue] ';
+    if (this.useNewIssueFlow) {
+      issueTitle = '[TR] ';
     }
-
-    const newMetadataRows = this.metadataRows.slice();
-    newMetadataRows.unshift(...['reporter: ' + this.form.controls['issueReporter'].value.trim()]);
-
-    const metadataSeparators = [
-      '',
-      '',
-      '----',
-      '',
-    ];
-    newMetadataRows.unshift(...metadataSeparators);
-    const newMetadataRowsS = newMetadataRows.join('\n');
-
-    const newDescription = this.form.controls['issueDescription'].value.trim() + newMetadataRowsS;
-    this.setInputValue('issueDescription', newDescription);
-
-    await this.createIssue();
-  }
-
-  // convenience shortcut for template
-  public get f() {
-    return this.form.controls;
-  }
-
-  private async createIssue() {
-    if ((this.requestInfo === null) || (this.requestInfo.requestXML === null) || (this.requestInfo.responseXML === null)) {
-      return;
+    if (OJP_VERSION === '1.0') {
+      issueTitle = '[OJP v1.0]' + issueTitle;
     }
+    this.issueTitle = issueTitle;
+    this.issueForm.controls.issueTitle.setValue(issueTitle);
 
-    const issueTitle = this.form.controls['issueTitle'].value.trim();
-    const issueDescription = this.form.controls['issueDescription'].value.trim();
-    const projectKey = this.form.controls['projectId'].value;
-
-    const issueBody: CreateIssueBody = {
-      title: issueTitle,
-      description: issueDescription,
-      requestXML: this.requestInfo.requestXML,
-      responseXML: this.requestInfo.responseXML,
-      projectKey: projectKey,
-    };
-
-    this.model.issueCreationState = 'PROCESSING';
-    this.model.issueButtonCaption = 'Creating Issue ...';
-
-    const createIssueResponse = await this.httpService.createIssue(issueBody);
-
-    this.model.issueCreationState = 'DONE';
-    this.model.issueButtonCaption = 'Done';
-
-    this.model.issueURL = createIssueResponse.issue_url;
-  }
-
-  public setInputValue(inputName: 'issueTitle' | 'issueDescription', value: string) {
-    this.form.controls[inputName].setValue(value);
-  }
-
-  public updateMetadataRows(requestURL: string) {
     const screenResolution = `${screen.width}x${screen.height} - ratio ${window.devicePixelRatio}x`;
     const viewportResolution = `${window.innerWidth}x${window.innerHeight}`;
     const ua = navigator.userAgent;
-
     this.metadataRows = [
-      'URL: ' + requestURL,
+      'URL: ' + window.location.href,
       'OJP version: ' + OJP_VERSION,
       'ojp-sdk version: ' + OJP.SDK_VERSION,
       'viewport-resolution: ' + viewportResolution,
       'screen-resolution: ' + screenResolution,
       'user-agent:' + ua,
     ];
+    if (this.useNewIssueFlow) {
+      this.metadataRows.unshift('RequestXML: ', 'ResponseXML: ');
+    }
+  }
+
+  public async submitIssue(): Promise<void> {
+    if (this.isLoading || this.issueURL !== null) {
+      return;
+    }
+
+    this.errorMessage = null;
+    if (this.issueForm.invalid) {
+      this.issueForm.markAllAsTouched();
+      return;
+    }
+
+    const requestXML = this.requestInfo?.requestXML;
+    const responseXML = this.requestInfo?.responseXML;
+    if (!requestXML || !responseXML) {
+      this.errorMessage = 'Request and response XML are required to create an issue.';
+      return;
+    }
+
+    const formValues = this.issueForm.getRawValue();
+    const descriptionRows = [
+      formValues.issueDescription.trim(),
+      '',
+      '----',
+      'reporter: ' + formValues.issueReporter.trim(),
+    ];
+    const description = descriptionRows.concat(this.metadataRows).join('\n');
+    const issueBody: CreateIssueBody = {
+      title: formValues.issueTitle.trim(),
+      description,
+      requestXML,
+      responseXML,
+      projectKey: formValues.projectId,
+    };
+
+    this.isLoading = true;
+    try {
+      const issue = await this.httpService.createIssue(issueBody);
+      this.issueURL = issue.issue_url;
+    } catch (error) {
+      this.errorMessage = 'Could not create the issue. Please try again.';
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  public async createGists(): Promise<void> {
+    if (this.isLoading || this.gistLinks) {
+      return;
+    }
+
+    this.errorMessage = null;
+    if (!this.requestInfo?.requestXML || !this.requestInfo?.responseXML) {
+      this.errorMessage = 'Request and response XML are required to create gists.';
+      return;
+    }
+
+    this.isLoading = true;
+    try {
+      const gists = await this.httpService.createGists({
+        requestXML: this.requestInfo.requestXML,
+        responseXML: this.requestInfo.responseXML,
+      });
+      this.gistLinks = gists;
+      const updateXMLRow = (row: string): string => {
+        if (row.startsWith('RequestXML:')) return `RequestXML: ${gists.request}`;
+        if (row.startsWith('ResponseXML:')) return `ResponseXML: ${gists.response}`;
+        return row;
+      };
+      this.metadataRows = this.metadataRows.map(updateXMLRow);
+    } catch (error) {
+      this.errorMessage = 'Could not create gists. Please try again.';
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  public openGitHubIssue(): void {
+    if (this.isLoading) {
+      return;
+    }
+
+    const url = new URL('https://github.com/openTdataCH/ojp-meta/issues/new');
+    url.search = new URLSearchParams({
+      template: '1-issue.yml',
+      title: this.issueTitle,
+      diagnostics: this.metadataRows.join('\n'),
+      stage: this.userTripService.currentAppStage.replace(/^V2-/, ''),
+    }).toString();
+    window.open(url.toString(), '_blank', 'noopener,noreferrer');
   }
 }
