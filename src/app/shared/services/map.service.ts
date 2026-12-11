@@ -56,6 +56,9 @@ export class MapService {
       container: elementID,
       style: mapStyleURL,
       bounds: mapBounds,
+      maxPitch: 0,
+      dragRotate: false,
+      touchPitch: false,
       attributionControl: {
         compact: true,
         customAttribution: [
@@ -63,8 +66,13 @@ export class MapService {
         ]
       },
     });
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
 
     map.once('style.load', () => {
+      if (map.getBearing() !== 0) {
+        map.setBearing(0);
+      }
       this.hideBaseLayers(map);
       this.addBlankBackgroundLayer(map);
     });
