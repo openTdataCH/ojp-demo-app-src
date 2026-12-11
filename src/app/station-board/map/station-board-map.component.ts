@@ -13,6 +13,7 @@ import { TripInfoService } from '../../trip-info/trip-info.service';
 
 import { StopEventServiceRenderer } from './stop-event-service-renderer/stop-event-service-renderer';
 import { MapHelpers } from '../../map/helpers/map.helpers';
+import { MapAvailableLevelsControl } from '../../map/controls/map-available-levels-control';
 import { MapDebugControl } from '../../map/controls/map-debug-control';
 import { MapLayersLegendControl } from '../../map/controls/map-layers-legend-control';
 import { LanguageService } from '../../shared/services/language.service';
@@ -27,6 +28,7 @@ import { StopPlace } from '../../shared/models/place/stop-place';
   styleUrls: ['./station-board-map.component.scss']
 })
 export class StationBoardMapComponent implements OnInit, OnDestroy {
+  @ViewChild(MapAvailableLevelsControl, { static: true }) private mapAvailableLevelsControl!: MapAvailableLevelsControl;
   @ViewChild(MapDebugControl, { static: true }) private mapDebugControl!: MapDebugControl;
   @ViewChild(MapLayersLegendControl, { static: true }) private mapLayersLegendControl!: MapLayersLegendControl;
 
@@ -138,7 +140,7 @@ export class StationBoardMapComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl);
+    this.mapService.addControls(map, this.mapDebugControl, this.mapLayersLegendControl, this.mapAvailableLevelsControl);
 
     this.addMapListeners(map);
 
