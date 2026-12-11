@@ -27,6 +27,7 @@ export interface IMapBoundsData {
 export interface IMapLocationZoomData {
   lnglat: mapgl.LngLatLike
   zoom: number
+  animate?: boolean
 }
 
 @Injectable( {providedIn: 'root'} )
@@ -123,10 +124,11 @@ export class MapService {
     });
   }
 
-  public tryToCenterAndZoomToPlace(place: AnyPlace, zoomValue: number = 16.0) {
+  public tryToCenterAndZoomToPlace(place: AnyPlace, zoomValue: number = 16.0, options?: { animate: boolean }) {
     this.newMapCenterAndZoomRequested.emit({
       lnglat: place.geoPosition.asLngLat(),
       zoom: zoomValue,
+      animate: options?.animate,
     });
   }
 
@@ -196,6 +198,8 @@ export class MapService {
     } else if (mapData.disableEase) {
       options.duration = 0;
     }
+
+    options.animate = false;
 
     map.fitBounds(bounds, options);
   }
@@ -280,7 +284,8 @@ export class MapService {
   public zoomToLocation(map: mapgl.Map, mapData: IMapLocationZoomData) {
     map.flyTo({
       center: mapData.lnglat,
-      zoom: mapData.zoom
+      zoom: mapData.zoom,
+      animate: mapData.animate,
     });
   }
 
