@@ -27,6 +27,51 @@ export class ReportIssueComponent {
     this.updateMetadataRows(window.location.href);
   }
 
+  public async submitIssue(): Promise<void> {
+    if (this.isLoading || this.legacyIssueURL !== null) {
+      return;
+    }
+
+    this.errorMessage = null;
+    if (this.legacyForm.invalid) {
+      this.legacyForm.markAllAsTouched();
+      return;
+    }
+
+    const requestXML = this.requestInfo?.requestXML;
+    const responseXML = this.requestInfo?.responseXML;
+    if (!requestXML || !responseXML) {
+      this.errorMessage = 'Request and response XML are required to create an issue.';
+      return;
+    }
+
+    const formValues = this.legacyForm.getRawValue();
+    const descriptionRows = [
+      formValues.issueDescription.trim(),
+      '',
+      '----',
+      'reporter: ' + formValues.issueReporter.trim(),
+    ];
+    const description = descriptionRows.concat(this.metadataRows).join('\n');
+    const issueBody: CreateIssueBody = {
+      title: formValues.issueTitle.trim(),
+      description,
+      requestXML,
+      responseXML,
+      projectKey: formValues.projectId,
+    };
+
+    this.isLoading = true;
+    try {
+      const issue = await this.httpService.createIssue(issueBody);
+      this.legacyIssueURL = issue.issue_url;
+    } catch (error) {
+      this.errorMessage = 'Could not create the issue. Please try again.';
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
   public async createGists(): Promise<void> {
     if (this.isLoading || this.gistLinks) {
       return;
